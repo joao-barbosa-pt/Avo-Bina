@@ -173,8 +173,9 @@ h2.sec{margin:28px 0 10px;font-size:1.5rem}
 
   <section class="org" aria-labelledby="h-ed">
     <h2 id="h-ed" style="font-size:1.125rem;color:var(--mute)">Só para quem organiza</h2>
-    <p style="color:var(--mute);font-size:1rem;margin:0 0 10px">As mudanças ficam só neste telemóvel. Depois envia o texto ou a imagem ao grupo.</p>
+    <p style="color:var(--mute);font-size:1rem;margin:0 0 10px">Quem mudar aqui muda para toda a família. Podes sempre desfazer.</p>
     <button class="btn alt wide" id="ed" aria-pressed="false">Quero mudar</button>
+    <p id="sync" style="color:var(--mute);font-size:1rem;margin:10px 0 0" aria-live="off"></p>
     <div id="edp" hidden style="margin-top:14px">
       <h3 style="margin:0 0 8px;font-size:1.125rem" id="ptl">Cores</h3>
       <div class="pals" id="pals" role="group" aria-labelledby="ptl"></div>
@@ -195,7 +196,7 @@ h2.sec{margin:28px 0 10px;font-size:1.5rem}
 <script>
 (function(){
 'use strict';
-var KEY='mapa-noites-v17';
+var KEY='mapa-noites-v18';
 var PEOPLE=['Lola','Pedro','Clara','Fátima','Ninguém'];
 
 var PAL={
@@ -362,14 +363,14 @@ $('#dbody').addEventListener('click',function(e){
  if(e.target.id==='dcancel'){hideDlg();return}
  if(e.target.id==='dsave'){var up=+$('#upto').value,cur=days[key(curDay)];undoSnap=JSON.stringify(days);
   ['d','n'].forEach(function(f){if(pend[f]!==cur[f])setRange(curDay,up,f,pend[f])});
-  save();render();hideDlg();toast('Guardado: '+f1(curDay)+'.'+(persist?'':' Atenção: se fechares a página, a mudança perde-se.'),true);return}
- if(e.target.id==='rsave'){undoSnap=JSON.stringify(days);days=defaults();save();render();hideDlg();toast('Voltou ao que foi combinado.',true);return}
+  save();render();hideDlg();push(JSON.parse(undoSnap),days);toast('Guardado para todos: '+f1(curDay)+'.',true);return}
+ if(e.target.id==='rsave'){undoSnap=JSON.stringify(days);days=defaults();save();render();hideDlg();wipe();toast('Voltou ao que foi combinado, para todos.',true);return}
  if(e.target.id==='rcancel'){hideDlg();return}
  if(e.target.id==='dclose'){hideDlg()}});
-$('#tundo').onclick=function(){if(undoSnap){days=JSON.parse(undoSnap);undoSnap=null;save();render();toast('Mudança desfeita.',false)}};
+$('#tundo').onclick=function(){if(undoSnap){var prev=days;days=JSON.parse(undoSnap);undoSnap=null;save();render();push(prev,days);toast('Mudança desfeita.',false)}};
 $('#dlg').addEventListener('click',function(e){if(e.target.id==='dlg')hideDlg()});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('#dlg').hidden)hideDlg()});
-$('#reset').onclick=function(){showDlg('<h3 id="dt">Voltar ao combinado?</h3><p class="sb">Perdes as mudanças feitas neste telemóvel. Podes desfazer logo a seguir.</p><div class="acts"><button class="btn alt" id="rcancel">Não</button><button class="btn" id="rsave">Sim, voltar</button></div>')};
+$('#reset').onclick=function(){showDlg('<h3 id="dt">Voltar ao combinado?</h3><p class="sb">Apaga todas as mudanças, para toda a família. Podes desfazer logo a seguir.</p><div class="acts"><button class="btn alt" id="rcancel">Não</button><button class="btn" id="rsave">Sim, voltar</button></div>')};
 $('#b-txt').onclick=function(){showDlg('<h3 id="dt">Texto para o grupo</h3><p class="sb">Carrega em Copiar e cola no WhatsApp.</p><textarea id="ta" readonly></textarea><div class="acts"><button class="btn" id="cp">Copiar texto</button><button class="btn alt" id="dclose">Fechar</button></div><p id="cpm" class="sb" style="margin:10px 0 0" aria-live="polite"></p>');
  var ta=$('#ta');ta.value=whatsText();
  $('#cp').onclick=function(){var ok1=function(){$('#cpm').textContent='Copiado. Já podes colar no WhatsApp.'},no=function(){ta.focus();ta.select();var done=false;try{done=document.execCommand('copy')}catch(e){}$('#cpm').textContent=done?'Copiado. Já podes colar no WhatsApp.':'Seleciona o texto e copia manualmente.'};
@@ -377,7 +378,21 @@ $('#b-txt').onclick=function(){showDlg('<h3 id="dt">Texto para o grupo</h3><p cl
 $('#b-img').onclick=function(){showDlg('<h3 id="dt">Imagem para o grupo</h3><p class="sb">Mantém o dedo em cima da imagem para guardar ou partilhar. Ou faz uma captura de ecrã.</p><div id="imgw">A gerar…</div><div class="acts"><button class="btn alt" id="dclose">Fechar</button></div>');
  var go=function(){var a=shareDays();$('#imgw').innerHTML='<img alt="Quem está com a mãe de '+(a.length?f1(a[0])+' a '+f1(a[a.length-1]):'')+'. O texto completo está no botão de copiar texto." src="'+makeImage()+'">'};
  try{(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(go,go)}catch(e){go()}};
-render();
+/* ---- partilha com a família (Firebase Realtime Database, via REST) ---- */
+var DB='https://avo-bina-default-rtdb.europe-west1.firebasedatabase.app/mapa/over.json';
+function enc(a){return {n:a.n||'',d:a.d||''}}
+function merged(o){var b=defaults();Object.keys(o||{}).forEach(function(k){var v=o[k];if(b[k]&&v&&typeof v==='object')b[k]={n:v.n||null,d:v.d||null}});return b}
+function hhmm(d){return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
+function syncMsg(bad){var e=$('#sync');if(!e)return;e.textContent=bad?'Sem ligação. A mostrar a última versão que ficou guardada.':'Atualizado às '+hhmm(new Date())+'.'}
+function net(opts,fail){return fetch(DB,opts).then(function(r){if(!r.ok)throw 0;return r}).catch(function(){toast(fail,false);syncMsg(true)})}
+function push(prev,next){var patch={},n=0;Object.keys(next).forEach(function(k){if(JSON.stringify(prev[k])!==JSON.stringify(next[k])){patch[k]=enc(next[k]);n++}});
+ if(n)net({method:'PATCH',body:JSON.stringify(patch)},'Sem internet: a mudança só ficou neste telemóvel.')}
+function wipe(){net({method:'DELETE'},'Sem internet: a mudança só ficou neste telemóvel.')}
+function pull(){if(!$('#dlg').hidden||document.hidden)return;
+ fetch(DB,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(o){var nd=merged(o);if(JSON.stringify(nd)!==JSON.stringify(days)){days=nd;save();render()}syncMsg(false)}).catch(function(){syncMsg(true)})}
+setInterval(pull,30000);document.addEventListener('visibilitychange',pull);window.addEventListener('focus',pull);
+
+render();pull();
 })();
 </script>
 </body>
