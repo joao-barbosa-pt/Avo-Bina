@@ -145,6 +145,7 @@ h2.sec{margin:28px 0 10px;font-size:1.5rem}
   <section id="req" aria-live="polite"></section>
   <section class="hero" id="hero"></section>
   <div class="row" style="margin-top:14px"><button class="btn alt" id="b-swap">Pedir troca</button><button class="btn alt" id="b-ppl">Nova pessoa</button></div>
+  <button class="btn alt wide" id="b-hist" style="margin-top:8px">Ver alterações</button>
 
   <h2 class="sec" id="h-who">Escolhe o teu nome</h2>
   <div class="who" id="who" role="group" aria-labelledby="h-who"></div>
@@ -382,11 +383,11 @@ $('#dbody').addEventListener('click',function(e){
  if(e.target.id==='dcancel'){hideDlg();return}
  if(e.target.id==='dsave'){var up=+$('#upto').value,cur=days[key(curDay)];undoSnap=JSON.stringify(days);
   ['d','n'].forEach(function(f){if(pend[f]!==cur[f])setRange(curDay,up,f,pend[f])});
-  save();render();hideDlg();push(JSON.parse(undoSnap),days);toast('Guardado para todos: '+f1(curDay)+'.',true);return}
- if(e.target.id==='rsave'){undoSnap=JSON.stringify(days);days=defaults();save();render();hideDlg();wipe();toast('Voltou ao que foi combinado, para todos.',true);return}
+  save();render();hideDlg();var pv=JSON.parse(undoSnap);push(pv,days);var pt=planText(pv,days);if(pt)logEv(pt);toast('Guardado para todos: '+f1(curDay)+'.',true);return}
+ if(e.target.id==='rsave'){undoSnap=JSON.stringify(days);days=defaults();save();render();hideDlg();wipe();logEv('O mapa voltou ao que foi combinado.');toast('Voltou ao que foi combinado, para todos.',true);return}
  if(e.target.id==='rcancel'){hideDlg();return}
  if(e.target.id==='dclose'){hideDlg()}});
-$('#tundo').onclick=function(){if(undoSnap){var prev=days;days=JSON.parse(undoSnap);undoSnap=null;save();render();push(prev,days);toast('Mudança desfeita.',false)}};
+$('#tundo').onclick=function(){if(undoSnap){var prev=days;days=JSON.parse(undoSnap);undoSnap=null;save();render();push(prev,days);logEv('Mudança desfeita.\n'+planText(prev,days));toast('Mudança desfeita.',false)}};
 $('#dlg').addEventListener('click',function(e){if(e.target.id==='dlg')hideDlg()});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('#dlg').hidden)hideDlg()});
 $('#reset').onclick=function(){showDlg('<h3 id="dt">Voltar ao combinado?</h3><p class="sb">Apaga todas as mudanças, para toda a família. Podes desfazer logo a seguir.</p><div class="acts"><button class="btn alt" id="rcancel">Não</button><button class="btn" id="rsave">Sim, voltar</button></div>')};
@@ -409,7 +410,7 @@ function push(prev,next){var patch={},n=0;Object.keys(next).forEach(function(k){
  if(n)net({method:'PATCH',body:JSON.stringify(patch)},'Sem internet: a mudança só ficou neste telemóvel.')}
 function wipe(){net({method:'DELETE'},'Sem internet: a mudança só ficou neste telemóvel.')}
 function pull(){if(!$('#dlg').hidden||document.hidden)return;
- fetch(BASE+'.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(o){o=o||{};var nd=merged(o.over),np=o.pedidos||{},nx=Array.isArray(o.nomes)?o.nomes.filter(function(x){return typeof x==='string'}):(o.nomes?Object.keys(o.nomes).map(function(k){return o.nomes[k]}).filter(function(x){return typeof x==='string'}):[]);if(JSON.stringify(nx)!==JSON.stringify(extra)){extra=nx;save();render()}if(firstPull){firstPull=false;if(seen)changes=diffTxt(seen,nd)}else if(JSON.stringify(nd)!==JSON.stringify(days)){toast('O mapa foi atualizado por alguém.',false)}if(JSON.stringify(nd)!==JSON.stringify(days)||JSON.stringify(np)!==JSON.stringify(pedidos)){days=nd;pedidos=np;save();render()}syncMsg(false)}).catch(function(){syncMsg(true)})}
+ fetch(BASE+'.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(o){o=o||{};var nd=merged(o.over),np=o.pedidos||{},hx=o.historico?Object.keys(o.historico).map(function(k){return o.historico[k]}).filter(function(e){return e&&typeof e.t==='number'&&typeof e.s==='string'}).sort(function(a,b){return b.t-a.t}).slice(0,60):[],nx=Array.isArray(o.nomes)?o.nomes.filter(function(x){return typeof x==='string'}):(o.nomes?Object.keys(o.nomes).map(function(k){return o.nomes[k]}).filter(function(x){return typeof x==='string'}):[]);if(JSON.stringify(hx)!==JSON.stringify(hist)){hist=hx;renderHistBtn()}if(JSON.stringify(nx)!==JSON.stringify(extra)){extra=nx;save();render()}if(firstPull){firstPull=false;if(seen)changes=diffTxt(seen,nd)}else if(JSON.stringify(nd)!==JSON.stringify(days)){toast('O mapa foi atualizado por alguém.',false)}if(JSON.stringify(nd)!==JSON.stringify(days)||JSON.stringify(np)!==JSON.stringify(pedidos)){days=nd;pedidos=np;save();render()}syncMsg(false)}).catch(function(){syncMsg(true)})}
 setInterval(pull,30000);document.addEventListener('visibilitychange',pull);window.addEventListener('focus',pull);
 
 /* ---- pedidos de troca ---- */
@@ -450,7 +451,7 @@ $('#dbody').addEventListener('click',function(e){var b=e.target.closest('[data-s
  if(e.target.id==='sw-go'&&sw.me&&sw.other&&sw.a&&sw.b){var a=sw.a.split('|'),bb=sw.b.split('|'),id=Date.now().toString(36),
    p2={a:a[0],af:a[1],b:bb[0],bf:bb[1],x:sw.me,y:sw.other},msg=sw.other+', pedi uma troca no mapa: eu dou '+slotTxt(a[0],a[1])+' e fico com '+slotTxt(bb[0],bb[1])+'. Abre o mapa e carrega em Aceitar ou Recusar: https://joao-barbosa-pt.github.io/Avo-Bina/';
    try{window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank')}catch(x){}
-   pedidos[id]=p2;renderReq();hideDlg();toast('Pedido feito. Avisa no WhatsApp.',false);
+   logEv(p2.x+' pediu a '+p2.y+' para trocar: '+slotTxt(p2.a,p2.af)+' por '+slotTxt(p2.b,p2.bf)+'.');pedidos[id]=p2;renderReq();hideDlg();toast('Pedido feito. Avisa no WhatsApp.',false);
    net({method:'PUT',body:JSON.stringify(p2)},'Sem internet: o pedido não foi enviado.',BASE+'/pedidos/'+id+'.json');return}});
 $('#dbody').addEventListener('change',function(e){if(e.target.id==='sw-a'){sw.a=e.target.value;swRe();$('#sw-a')&&$('#sw-a').focus()}else if(e.target.id==='sw-b'){sw.b=e.target.value;swRe();$('#sw-b')&&$('#sw-b').focus()}});
 $('#b-ppl').onclick=function(){namesDlg()};$('#b-ppl2').onclick=function(){namesDlg()};
@@ -458,19 +459,38 @@ $('#dbody').addEventListener('click',function(e){
  if(e.target.id==='nclose'){hideDlg();return}
  if(e.target.id==='nadd'){var v=$('#nn').value.replace(/\s+/g,' ').trim();if(!v){$('#nn').focus();return}
   if(PEOPLEf().concat(['Falta','?']).some(function(o){return o.toLowerCase()===v.toLowerCase()})){namesDlg('Esse nome já existe.',true);return}
-  extra=extra.concat([v]);save();render();saveNames();namesDlg('',true);return}
+  extra=extra.concat([v]);save();render();saveNames();logEv(v+' entrou na família.');namesDlg('',true);return}
  var b=e.target.closest('[data-nrm]');if(b){var n=b.dataset.nrm,used=Object.keys(days).some(function(k){return days[k].d===n||days[k].n===n});
   if(used){namesDlg(n+' ainda tem dias no mapa. Muda esses dias primeiro.');return}
-  extra=extra.filter(function(o){return o!==n});save();render();saveNames();namesDlg('')}
+  extra=extra.filter(function(o){return o!==n});save();render();saveNames();logEv(n+' saiu da lista da família.');namesDlg('')}
  if(e.target.id==='vsw'){sw={};swShow()}
  var m=e.target.closest('[data-chg]');if(m){openDay(+m.dataset.chg)}});
 $('#calv').addEventListener('click',function(e){if(e.target.id==='dsw'){sw={};swShow()}});
 $('#chg').addEventListener('click',function(e){if(e.target.closest('[data-chgok]')){changes=[];renderChg()}});
 $('#req').addEventListener('click',function(e){var o=e.target.closest('[data-rok]'),n=e.target.closest('[data-rno]');
- if(n){delReq(n.dataset.rno);toast('Pedido recusado.',false);return}
+ if(n){var q=pedidos[n.dataset.rno];if(q)logEv(q.y+' recusou a troca pedida por '+q.x+'.');delReq(n.dataset.rno);toast('Pedido recusado.',false);return}
  if(o){var id=o.dataset.rok,p=pedidos[id];if(!p)return;
   if(days[p.a][p.af]!==p.x||days[p.b][p.bf]!==p.y){delReq(id);toast('Já não dá: o mapa mudou entretanto. Pede outra vez.',false);return}
-  undoSnap=JSON.stringify(days);var prev=JSON.parse(undoSnap);days[p.a][p.af]=p.y;days[p.b][p.bf]=p.x;save();render();push(prev,days);delReq(id);toast('Troca feita. O mapa já mudou para todos.',true)}});
+  undoSnap=JSON.stringify(days);var prev=JSON.parse(undoSnap);days[p.a][p.af]=p.y;days[p.b][p.bf]=p.x;save();render();push(prev,days);logEv('Troca feita: '+p.x+' e '+p.y+' trocaram. '+p.x+' deu '+slotTxt(p.a,p.af)+' e ficou com '+slotTxt(p.b,p.bf)+'.');delReq(id);toast('Troca feita. O mapa já mudou para todos.',true)}});
+
+/* ---- histórico partilhado ---- */
+var hist=[],seenTs=0;
+try{seenTs=+localStorage.getItem('mapa-seen')||0;if(!seenTs){seenTs=Date.now();localStorage.setItem('mapa-seen',seenTs)}}catch(e){seenTs=Date.now()}
+function setSeen(t){seenTs=t;try{localStorage.setItem('mapa-seen',t)}catch(e){}}
+function logEv(txt){var ev={t:Date.now(),s:txt},un=hist.filter(function(e){return e.t>seenTs}).length;hist.unshift(ev);if(un===0)setSeen(ev.t);renderHistBtn();
+ net({method:'POST',body:JSON.stringify(ev)},'Sem internet: esta mudança não ficou no histórico.',BASE+'/historico.json')}
+function planText(prev,next){var out=[],lim=key(t0);Object.keys(next).forEach(function(k){if(k<lim||!prev[k])return;var s2=[];
+ if(prev[k].d!==next[k].d)s2.push('de dia '+(prev[k].d||'ninguém')+' → '+(next[k].d||'ninguém'));
+ if(prev[k].n!==next[k].n)s2.push('à noite '+(prev[k].n||'ninguém')+' → '+(next[k].n||'ninguém'));
+ if(s2.length)out.push(f1(kt(k))+': '+s2.join('; '))});
+ return out.length>3?out.slice(0,3).join('\n')+'\ne mais '+(out.length-3)+' dias':out.join('\n')}
+function whenTxt(t){var d=new Date(t),n=new Date(),hm=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2),a=new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime(),b=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();
+ return (b===a?'Hoje':b===a-864e5?'Ontem':d.getDate()+' '+MON3[d.getMonth()])+', '+hm}
+function renderHistBtn(){var b=$('#b-hist');if(!b)return;var n=hist.filter(function(e){return e.t>seenTs}).length;b.textContent='Ver alterações'+(n?' ('+n+(n===1?' nova)':' novas)'):'')}
+function histDlg(){var h='<h3 id="dt">Alterações</h3>'+(hist.length?hist.slice(0,40).map(function(e){return '<div style="padding:10px 0;border-top:1px solid var(--line)"><p class="sb" style="margin:0 0 2px">'+whenTxt(e.t)+(e.t>seenTs?' · <b>nova</b>':'')+'</p><p style="margin:0;font-size:1.125rem">'+esc(e.s).replace(/\n/g,'<br>')+'</p></div>'}).join(''):'<p class="sb">Ainda não houve alterações.</p>')+'<div class="acts"><button class="btn" id="hclose">Fechar</button></div>';
+ if(hist.length)setSeen(Math.max(seenTs,hist[0].t));showDlg(h);renderHistBtn()}
+$('#b-hist').onclick=histDlg;
+$('#dbody').addEventListener('click',function(e){if(e.target.id==='hclose')hideDlg()});
 
 render();pull();
 })();
