@@ -308,7 +308,7 @@ function daySheet(t){var a=days[key(t)],h=HOL[key(t)];
  showDlg('<h3 id="dt">'+DOWL[wd(t)]+' '+dn(t)+' de '+MONL[mn(t)]+(h?' · '+h:'')+'</h3>'+rows2(a)+'<div class="acts" style="position:static;flex-wrap:wrap;margin-top:14px"><button class="btn" style="flex-basis:100%" id="dcancel">Fechar</button><button class="btn alt" style="flex-basis:100%" data-chg="'+t+'">Mudar este dia</button></div>')}
 function dayDetail(t){var a=days[key(t)],h=HOL[key(t)];
  return '<div class="hero" style="margin-top:12px"><h3 class="ht">'+DOWL[wd(t)]+' '+dn(t)+' de '+MONL[mn(t)]+(h?' · '+h:'')+'</h3>'+rows2(a)+
-  '<div class="acts" style="position:static;padding:0;margin:4px 0 12px"><button class="btn alt" id="dsw">Pedir troca</button><button class="btn" data-day="'+t+'" aria-label="Mudar '+DOWL[wd(t)]+' '+dn(t)+' de '+MONL[mn(t)]+'">Mudar este dia</button></div></div>'}
+  '<div class="acts" style="position:static;padding:0;margin:4px 0 12px"><button class="btn" data-day="'+t+'" aria-label="Mudar '+DOWL[wd(t)]+' '+dn(t)+' de '+MONL[mn(t)]+'">Mudar este dia</button></div></div>'}
 function calHTML(){var m0=MONTHS[cm],mo=mn(m0),dow=(wd(m0)+6)%7,last=new Date(Date.UTC(new Date(m0).getUTCFullYear(),mo+1,0)).getUTCDate(),weeks=Math.ceil((dow+last)/7),st=m0-dow*MS,h=HDR.map(function(x){return '<div class="dh" aria-hidden="true">'+x+'</div>'}).join('');
  for(var i=0;i<weeks*7;i++){var t=st+i*MS;
   if(mn(t)!==mo){h+='<div class="c ghost" aria-hidden="true"></div>';continue}
