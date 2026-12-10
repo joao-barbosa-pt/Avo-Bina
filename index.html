@@ -123,6 +123,7 @@ h2.sec{margin:28px 0 10px;font-size:1.5rem}
 .sel{width:100%;min-height:56px;padding:0 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-size:1.125rem}
 .acts{display:flex;gap:8px;margin-top:18px;position:sticky;bottom:-28px;background:var(--card);padding:8px 0}
 .acts .btn{flex:1}
+.lnk{display:block;margin:6px auto 0;min-height:48px;padding:0 12px;background:none;border:0;color:var(--mute);font:inherit;font-size:1rem;text-decoration:underline;cursor:pointer}
 .rq{margin:14px 0 0;padding:14px 16px;border:2px solid var(--accent);border-radius:18px;background:var(--card)}
 .rq p{margin:0 0 6px;font-size:1.125rem}.rq .big{font-weight:700}
 .chg{margin:14px 0 0;padding:14px 16px;border-radius:18px;background:var(--soft)}
@@ -145,7 +146,7 @@ h2.sec{margin:28px 0 10px;font-size:1.5rem}
   <section id="req" aria-live="polite"></section>
   <section class="hero" id="hero"></section>
   <div class="row" style="margin-top:14px"><button class="btn alt" id="b-swap">Pedir troca</button><button class="btn alt" id="b-ppl">Nova pessoa</button></div>
-  <button class="btn alt wide" id="b-hist" style="margin-top:8px">Ver alterações</button>
+  <button id="b-hist" class="lnk">Ver alterações</button>
 
   <h2 class="sec" id="h-who">Escolhe o teu nome</h2>
   <div class="who" id="who" role="group" aria-labelledby="h-who"></div>
@@ -175,15 +176,6 @@ h2.sec{margin:28px 0 10px;font-size:1.5rem}
     <div id="cdet" aria-live="polite"></div>
   </div>
 
-  <section class="box" aria-labelledby="h-share">
-    <h2 id="h-share">Enviar ao grupo</h2>
-    <p>Envia os próximos 14 dias com gente.</p>
-    <div class="row">
-      <button class="btn" id="b-txt">Copiar para o WhatsApp</button>
-      <button class="btn alt" id="b-img">Ver como imagem</button>
-    </div>
-  </section>
-
   <section class="org" aria-labelledby="h-ed">
     <h2 id="h-ed" style="font-size:1.125rem;color:var(--mute)">Edição</h2>
     <p style="color:var(--mute);font-size:1rem;margin:0 0 10px">Aqui acrescentas pessoas e mudas os dias. Tudo o que mudares muda para toda a família. Podes sempre desfazer.</p>
@@ -191,6 +183,8 @@ h2.sec{margin:28px 0 10px;font-size:1.5rem}
     <p id="sync" style="color:var(--mute);font-size:1rem;margin:10px 0 0" aria-live="off"></p>
     <div id="edp" hidden style="margin-top:14px">
       <button class="btn alt wide" id="b-ppl2" style="margin-bottom:6px">Pessoas da família</button>
+      <h3 style="margin:14px 0 4px;font-size:1.125rem" id="h-share">Enviar ao grupo</h3><p style="color:var(--mute);font-size:1rem;margin:0 0 8px">Só se quiseres avisar por WhatsApp os próximos 14 dias.</p>
+      <div class="row" style="margin-bottom:6px"><button class="btn alt" id="b-txt">Copiar texto</button><button class="btn alt" id="b-img">Ver imagem</button></div>
       <h3 style="margin:14px 0 8px;font-size:1.125rem" id="ptl">Cores</h3>
       <div class="pals" id="pals" role="group" aria-labelledby="ptl"></div>
       <button class="btn alt wide" id="reset">Voltar ao que foi combinado</button>
