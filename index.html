@@ -508,17 +508,55 @@ function zipStore(files){var enc=new TextEncoder(),parts=[],cd=[],off=0;
  var end=new Uint8Array([].concat(u32(0x06054b50),u16(0),u16(0),u16(files.length),u16(files.length),u32(cdLen),u32(off),u16(0)));
  return new Blob(parts.concat(cdp,[end]),{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
 function xe(v){return String(v).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
-function xlsxBlob(){var rows=[['Data','Dia da semana','De dia','À noite','Nota']];
- for(var t=A;t<=Z;t+=MS){var a=days[key(t)];rows.push([('0'+dn(t)).slice(-2)+'/'+('0'+(mn(t)+1)).slice(-2)+'/'+new Date(t).getUTCFullYear(),DOWL[wd(t)],a.d||'',a.n||'',HOL[key(t)]||''])}
- var col='ABCDE',sh='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols><col min="1" max="1" width="13" customWidth="1"/><col min="2" max="2" width="18" customWidth="1"/><col min="3" max="4" width="14" customWidth="1"/><col min="5" max="5" width="14" customWidth="1"/></cols><sheetData>'+
-  rows.map(function(r,i){return '<row r="'+(i+1)+'">'+r.map(function(v,j){return '<c r="'+col[j]+(i+1)+'" t="inlineStr"><is><t>'+xe(v)+'</t></is></c>'}).join('')+'</row>'}).join('')+'</sheetData></worksheet>',
-  X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+function xlsxBlob(){
+ var fonts=[],fills=['<fill><patternFill patternType="none"/></fill>','<fill><patternFill patternType="gray125"/></fill>'],xfs=[],reg={};
+ function pf(arr,x){var i=arr.indexOf(x);if(i<0){arr.push(x);i=arr.length-1}return i}
+ function sty(o){var k=JSON.stringify(o);if(reg[k]!==undefined)return reg[k];
+  var f=pf(fonts,'<font>'+(o.b?'<b/>':'')+'<sz val="'+(o.sz||12)+'"/><color rgb="FF'+(o.fg||'14202B')+'"/><name val="Calibri"/></font>'),
+   l=o.bg?pf(fills,'<fill><patternFill patternType="solid"><fgColor rgb="FF'+o.bg+'"/><bgColor indexed="64"/></patternFill></fill>'):0;
+  xfs.push('<xf numFmtId="0" fontId="'+f+'" fillId="'+l+'" borderId="'+(o.bd?1:0)+'" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="'+(o.al||'center')+'" vertical="center" wrapText="1"/></xf>');
+  reg[k]=xfs.length-1;return reg[k]}
+ sty({});
+ function pc(p){if(!p)return {bg:'FFFFFF',fg:'8A94A0',n:'?'};if(p==='Ninguém')return {bg:'FFFFFF',fg:'8A94A0',n:'—'};if(p==='Fátima')return {bg:'F3F4F6',fg:'66717D',n:p};var c=PAL[pal][colKey(p)];return {bg:c.bg.slice(1),fg:c.ink.slice(1),n:p,b:1}}
+ function ps(p,sz){var c=pc(p);return sty({bg:c.bg,fg:c.fg,b:c.b,sz:sz||12,bd:1})}
+ var CL='ABCDEFGHIJ',X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+ function cell(r,c,v,st){var ref=CL[c]+r;return v===''||v==null?'<c r="'+ref+'" s="'+st+'"/>':'<c r="'+ref+'" s="'+st+'" t="inlineStr"><is><t xml:space="preserve">'+xe(v)+'</t></is></c>'}
+ function row(r,cells,ht){return '<row r="'+r+'"'+(ht?' ht="'+ht+'" customHeight="1"':'')+'>'+cells.join('')+'</row>'}
+ var HD=sty({bg:'0E7C86',fg:'FFFFFF',b:1,sz:12,bd:1}),names=allNames().concat(['Fátima']);
+ /* folha 1: tabela */
+ var r1=[row(1,[cell(1,0,'Data',HD),cell(1,1,'Dia',HD),cell(1,2,'De dia',HD),cell(1,3,'À noite',HD),cell(1,4,'Nota',HD),cell(1,6,'Legenda',HD)],28)],n=2,mg1=[];
+ for(var t=A;t<=Z;t+=MS){var a=days[key(t)],w=wd(t),we=(w===0||w===6),hl=HOL[key(t)],bgd=we?'EFEAE0':'FFFFFF',
+   cs=[cell(n,0,f1(t),sty({bg:bgd,b:we?1:0,bd:1,al:'left'})),cell(n,1,DOWL[w],sty({bg:bgd,bd:1,al:'left'})),cell(n,2,pc(a.d).n,ps(a.d)),cell(n,3,pc(a.n).n,ps(a.n)),cell(n,4,hl||'',sty({bg:bgd,fg:'B3261E',b:1,bd:1}))];
+  var li=n-2;if(li>=0&&li<names.length)cs.push(cell(n,6,names[li],ps(names[li])));else if(li===names.length)cs.push(cell(n,6,'? = falta combinar',sty({fg:'66717D',sz:11,al:'left'})));
+  r1.push(row(n,cs,22));n++}
+ var sh1=X+'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="13" customWidth="1"/><col min="2" max="2" width="18" customWidth="1"/><col min="3" max="4" width="15" customWidth="1"/><col min="5" max="5" width="12" customWidth="1"/><col min="6" max="6" width="3" customWidth="1"/><col min="7" max="7" width="20" customWidth="1"/></cols><sheetData>'+r1.join('')+'</sheetData><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/></worksheet>';
+ /* folha 2: calendário */
+ var r2=[],mg=[],q=1,TT=sty({fg:'14202B',b:1,sz:20,al:'left'});
+ r2.push(row(q,[cell(q,0,'Quem está com a mãe',TT)],34));mg.push('A1:G1');q++;
+ var lg=[];names.forEach(function(nm,i){lg.push(cell(q,i%7,nm,ps(nm)))});
+ for(var i=0;i<names.length;i+=7){var part=[];for(var j=i;j<Math.min(i+7,names.length);j++)part.push(cell(q,j-i,names[j],ps(names[j])));r2.push(row(q,part,24));q++}
+ var MT=sty({bg:'14202B',fg:'FFFFFF',b:1,sz:14,al:'left'}),DH=sty({bg:'E9EEEC',fg:'4A5865',b:1,bd:1}),EM=sty({bg:'F7F5F0',bd:1});
+ MONTHS.forEach(function(m0){q++;var mo=mn(m0),yr=new Date(m0).getUTCFullYear(),dow=(wd(m0)+6)%7,last=new Date(Date.UTC(yr,mo+1,0)).getUTCDate(),weeks=Math.ceil((dow+last)/7),st=m0-dow*MS;
+  r2.push(row(q,[cell(q,0,MONL[mo]+' '+yr,MT)],26));mg.push('A'+q+':G'+q);q++;
+  r2.push(row(q,HDR.map(function(h,c){return cell(q,c,h,DH)}),20));q++;
+  for(var wk2=0;wk2<weeks;wk2++){var c1=[],c2=[],c3=[];
+   for(var c=0;c<7;c++){var tt=st+(wk2*7+c)*MS,inM=mn(tt)===mo,k=key(tt),ok=inM&&tt>=A&&tt<=Z;
+    if(!ok){c1.push(cell(q,c,inM?String(dn(tt)):'',EM));c2.push(cell(q+1,c,'',EM));c3.push(cell(q+2,c,'',EM));continue}
+    var a=days[k],hl=HOL[k];
+    c1.push(cell(q,c,dn(tt)+(hl?'  ·  '+hl:''),sty({bg:'FFFFFF',fg:hl?'B3261E':'14202B',b:1,sz:12,bd:1,al:'left'})));
+    c2.push(cell(q+1,c,'Dia · '+pc(a.d).n,ps(a.d,11)));c3.push(cell(q+2,c,'Noite · '+pc(a.n).n,ps(a.n,11)))}
+   r2.push(row(q,c1,20),row(q+1,c2,22),row(q+2,c3,22));q+=3}
+ });
+ var sh2=X+'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews><cols><col min="1" max="7" width="17" customWidth="1"/></cols><sheetData>'+r2.join('')+'</sheetData><mergeCells count="'+mg.length+'">'+mg.map(function(x){return '<mergeCell ref="'+x+'"/>'}).join('')+'</mergeCells><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/></worksheet>';
+ var styles=X+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="'+fonts.length+'">'+fonts.join('')+'</fonts><fills count="'+fills.length+'">'+fills.join('')+'</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFDDD8CC"/></left><right style="thin"><color rgb="FFDDD8CC"/></right><top style="thin"><color rgb="FFDDD8CC"/></top><bottom style="thin"><color rgb="FFDDD8CC"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="'+xfs.length+'">'+xfs.join('')+'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
  return zipStore([
-  {name:'[Content_Types].xml',data:X+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'},
+  {name:'[Content_Types].xml',data:X+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'},
   {name:'_rels/.rels',data:X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
-  {name:'xl/workbook.xml',data:X+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Mapa" sheetId="1" r:id="rId1"/></sheets></workbook>'},
-  {name:'xl/_rels/workbook.xml.rels',data:X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'},
-  {name:'xl/worksheets/sheet1.xml',data:sh}])}
+  {name:'xl/workbook.xml',data:X+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Calendário" sheetId="1" r:id="rId1"/><sheet name="Tabela" sheetId="2" r:id="rId2"/></sheets></workbook>'},
+  {name:'xl/_rels/workbook.xml.rels',data:X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'},
+  {name:'xl/styles.xml',data:styles},
+  {name:'xl/worksheets/sheet1.xml',data:sh2},
+  {name:'xl/worksheets/sheet2.xml',data:sh1}])}
 $('#b-xls').onclick=function(){saveFile(xlsxBlob(),'Mapa-quem-esta-com-a-mae.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')};
 var imgBlob=null;
 $('#dbody').addEventListener('click',function(e){if(e.target.id==='imgsave'){if(!imgBlob){toast('A imagem ainda está a ser gerada.',false);return}saveFile(imgBlob,'Mapa-quem-esta-com-a-mae.png','image/png')}});
