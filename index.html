@@ -119,6 +119,11 @@ h2.sec{margin:28px 0 10px;font-size:1.5rem}
 .sel{width:100%;min-height:56px;padding:0 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-size:1.125rem}
 .acts{display:flex;gap:8px;margin-top:18px;position:sticky;bottom:-28px;background:var(--card);padding:8px 0}
 .acts .btn{flex:1}
+.rq{margin:14px 0 0;padding:14px 16px;border:2px solid var(--accent);border-radius:18px;background:var(--card)}
+.rq p{margin:0 0 6px;font-size:1.125rem}.rq .big{font-weight:700}
+.chg{margin:14px 0 0;padding:14px 16px;border-radius:18px;background:var(--soft)}
+.chg p{margin:0 0 6px;font-size:1.125rem}
+.rq .acts{position:static;margin-top:10px;padding:0}
 .toast{position:fixed;left:12px;right:12px;bottom:12px;max-width:536px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;background:#14202B;color:#fff;border-radius:16px;z-index:20;font-size:1.125rem}
 .toast[hidden]{display:none}
 .toast button{min-height:48px;padding:0 16px;border-radius:12px;border:2px solid #fff;background:transparent;color:#fff;font-weight:700;cursor:pointer}
@@ -132,7 +137,10 @@ h2.sec{margin:28px 0 10px;font-size:1.5rem}
     <p class="hi" id="hi"></p>
   </header>
 
+  <section id="chg" aria-live="polite"></section>
+  <section id="req" aria-live="polite"></section>
   <section class="hero" id="hero"></section>
+  <button class="btn alt wide" id="b-swap" style="margin-top:14px">Pedir uma troca</button>
 
   <h2 class="sec" id="h-who">Escolhe o teu nome</h2>
   <div class="who" id="who" role="group" aria-labelledby="h-who"></div>
@@ -283,7 +291,7 @@ function palsHTML(){return Object.keys(PAL).map(function(k){var p=PAL[k];return 
 function greet(){var n=new Date(),h=n.getHours(),m=n.getMonth(),d=n.getDate(),g;
  if(m===11&&d>=24&&d<=26)g='Feliz Natal! 🎄';else if((m===11&&d===31)||(m===0&&d===1))g='Feliz Ano Novo! 🎆';else g=h<6?'Boa noite':h<13?'Bom dia':h<20?'Boa tarde':'Boa noite';
  var e=$('#hi');if(e)e.textContent=g}
-function render(){
+function render(){renderReq();
  document.documentElement.setAttribute('data-pal',pal);
  $('#sub').textContent='De '+f1(A)+' a '+f1(Z);
  greet();$('#hero').innerHTML=heroHTML();
@@ -379,18 +387,62 @@ $('#b-img').onclick=function(){showDlg('<h3 id="dt">Imagem para o grupo</h3><p c
  var go=function(){var a=shareDays();$('#imgw').innerHTML='<img alt="Quem está com a mãe de '+(a.length?f1(a[0])+' a '+f1(a[a.length-1]):'')+'. O texto completo está no botão de copiar texto." src="'+makeImage()+'">'};
  try{(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(go,go)}catch(e){go()}};
 /* ---- partilha com a família (Firebase Realtime Database, via REST) ---- */
-var DB='https://avo-bina-default-rtdb.europe-west1.firebasedatabase.app/mapa/over.json';
+var seen=saved.days?JSON.parse(JSON.stringify(days)):null,changes=[],firstPull=true;
+var BASE='https://avo-bina-default-rtdb.europe-west1.firebasedatabase.app/mapa',DB=BASE+'/over.json',pedidos={};
 function enc(a){return {n:a.n||'',d:a.d||''}}
 function merged(o){var b=defaults();Object.keys(o||{}).forEach(function(k){var v=o[k];if(b[k]&&v&&typeof v==='object')b[k]={n:v.n||null,d:v.d||null}});return b}
 function hhmm(d){return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
 function syncMsg(bad){var e=$('#sync');if(!e)return;e.textContent=bad?'Sem ligação. A mostrar a última versão que ficou guardada.':'Atualizado às '+hhmm(new Date())+'.'}
-function net(opts,fail){return fetch(DB,opts).then(function(r){if(!r.ok)throw 0;return r}).catch(function(){toast(fail,false);syncMsg(true)})}
+function net(opts,fail,u){return fetch(u||DB,opts).then(function(r){if(!r.ok)throw 0;return r}).catch(function(){toast(fail,false);syncMsg(true)})}
 function push(prev,next){var patch={},n=0;Object.keys(next).forEach(function(k){if(JSON.stringify(prev[k])!==JSON.stringify(next[k])){patch[k]=enc(next[k]);n++}});
  if(n)net({method:'PATCH',body:JSON.stringify(patch)},'Sem internet: a mudança só ficou neste telemóvel.')}
 function wipe(){net({method:'DELETE'},'Sem internet: a mudança só ficou neste telemóvel.')}
 function pull(){if(!$('#dlg').hidden||document.hidden)return;
- fetch(DB,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(o){var nd=merged(o);if(JSON.stringify(nd)!==JSON.stringify(days)){days=nd;save();render()}syncMsg(false)}).catch(function(){syncMsg(true)})}
+ fetch(BASE+'.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(o){o=o||{};var nd=merged(o.over),np=o.pedidos||{};if(firstPull){firstPull=false;if(seen)changes=diffTxt(seen,nd)}else if(JSON.stringify(nd)!==JSON.stringify(days)){toast('O mapa foi atualizado por alguém.',false)}if(JSON.stringify(nd)!==JSON.stringify(days)||JSON.stringify(np)!==JSON.stringify(pedidos)){days=nd;pedidos=np;save();render()}syncMsg(false)}).catch(function(){syncMsg(true)})}
 setInterval(pull,30000);document.addEventListener('visibilitychange',pull);window.addEventListener('focus',pull);
+
+/* ---- pedidos de troca ---- */
+var SIB=['Lola','Pedro','Clara'],sw={};
+function kt(k){var a=k.split('-');return D(+a[0],+a[1]-1,+a[2])}
+function slotTxt(k,f){return f1(kt(k))+(f==='d'?', de dia':', à noite')}
+function slotsOf(P){var o=[];for(var x=t0;x<=Z;x+=MS){var k=key(x);['d','n'].forEach(function(f){if(days[k][f]===P)o.push([k,f])})}return o}
+function selHTML(id,list,val,ph){return '<select class="sel" id="'+id+'" aria-label="'+ph+'"><option value="">'+ph+'</option>'+list.map(function(a){var v=a[0]+'|'+a[1];return '<option value="'+v+'"'+(v===val?' selected':'')+'>'+slotTxt(a[0],a[1])+'</option>'}).join('')+'</select>'}
+function swHTML(){var h='<h3 id="dt">Pedir uma troca</h3><h4>Quem és tu?</h4><div class="opts">'+SIB.map(function(n){return '<button class="opt '+cls(n)+'" data-sw="me|'+n+'" aria-pressed="'+(sw.me===n)+'">'+(sw.me===n?'✓ ':'')+n+'</button>'}).join('')+'</div>';
+ if(sw.me){h+='<h4>O que queres dar?</h4>'+selHTML('sw-a',slotsOf(sw.me),sw.a,'Escolhe o dia')+'<h4>Com quem trocas?</h4><div class="opts">'+SIB.filter(function(n){return n!==sw.me}).map(function(n){return '<button class="opt '+cls(n)+'" data-sw="other|'+n+'" aria-pressed="'+(sw.other===n)+'">'+(sw.other===n?'✓ ':'')+n+'</button>'}).join('')+'</div>'}
+ if(sw.me&&sw.other)h+='<h4>O que queres ficar?</h4>'+selHTML('sw-b',slotsOf(sw.other),sw.b,'Escolhe o dia');
+ var ok=sw.me&&sw.other&&sw.a&&sw.b;
+ if(ok){var a=sw.a.split('|'),b=sw.b.split('|');h+='<p class="sb" style="margin-top:14px"><b>'+esc(sw.me)+'</b> dá '+slotTxt(a[0],a[1])+'.<br><b>'+esc(sw.other)+'</b> dá '+slotTxt(b[0],b[1])+'.</p>'}
+ return h+'<div class="acts"><button class="btn alt" id="sw-no">Cancelar</button><button class="btn" id="sw-go"'+(ok?'':' disabled')+'>Pedir e avisar</button></div>'}
+function swShow(){showDlg(swHTML());}
+function swRe(){var y=$('#dlg .sheet')?$('#dlg .sheet').scrollTop:0;$('#dbody').innerHTML=swHTML();var el=$('#dbody .btn:not([disabled])')||null}
+function who2(v){return v?esc(v):'ninguém'}
+function diffTxt(a,b){var out=[],lim=key(t0);Object.keys(b).forEach(function(k){if(k<lim||!a[k])return;var s2=[];
+ if(a[k].d!==b[k].d)s2.push('de dia '+who2(b[k].d)+' (antes '+who2(a[k].d)+')');
+ if(a[k].n!==b[k].n)s2.push('à noite '+who2(b[k].n)+' (antes '+who2(a[k].n)+')');
+ if(s2.length)out.push('<b>'+f1(kt(k))+'</b>: '+s2.join('; '))});return out}
+function renderChg(){var e=$('#chg');if(!e)return;if(!changes.length){e.innerHTML='';return}
+ var shown=changes.slice(0,5).map(function(x){return '<p>'+x+'</p>'}).join('')+(changes.length>5?'<p>e mais '+(changes.length-5)+' dias. Vê no calendário.</p>':'');
+ e.innerHTML='<div class="chg"><p class="big" style="font-weight:700">Mudou desde a tua última visita:</p>'+shown+'<div class="acts" style="position:static;margin-top:8px;padding:0"><button class="btn alt" data-chgok="1">Percebi</button></div></div>'}
+function renderReq(){renderChg();var ids=Object.keys(pedidos||{}),h='';ids.forEach(function(id){var p=pedidos[id];if(!p||!days[p.a]||!days[p.b])return;
+ h+='<div class="rq"><p><span class="big">'+esc(p.x)+'</span> pede a <span class="big">'+esc(p.y)+'</span> para trocar:</p><p>'+esc(p.x)+' dá <b>'+slotTxt(p.a,p.af)+'</b><br>'+esc(p.y)+' dá <b>'+slotTxt(p.b,p.bf)+'</b></p><p style="font-size:1rem;color:var(--mute)">'+esc(p.y)+', aceitas?</p><div class="acts"><button class="btn alt" data-rno="'+esc(id)+'">Recusar</button><button class="btn" data-rok="'+esc(id)+'">Aceitar</button></div></div>'});
+ var e=$('#req');if(e)e.innerHTML=h}
+function delReq(id){delete pedidos[id];renderReq();net({method:'DELETE'},'Sem internet: não consegui apagar o pedido.',BASE+'/pedidos/'+id+'.json')}
+$('#b-swap').onclick=function(){sw={};swShow()};
+$('#dbody').addEventListener('click',function(e){var b=e.target.closest('[data-sw]');
+ if(b){var p=b.dataset.sw.split('|');if(p[0]==='me'){sw={me:p[1]}}else{sw.other=p[1];sw.b=''}swRe();var n=document.querySelector('[data-sw="'+p[0]+'|'+p[1]+'"]');if(n)n.focus();return}
+ if(e.target.id==='sw-no'){hideDlg();return}
+ if(e.target.id==='sw-go'&&sw.me&&sw.other&&sw.a&&sw.b){var a=sw.a.split('|'),bb=sw.b.split('|'),id=Date.now().toString(36),
+   p2={a:a[0],af:a[1],b:bb[0],bf:bb[1],x:sw.me,y:sw.other},msg=sw.other+', pedi uma troca no mapa: eu dou '+slotTxt(a[0],a[1])+' e fico com '+slotTxt(bb[0],bb[1])+'. Abre o mapa e carrega em Aceitar ou Recusar: https://joao-barbosa-pt.github.io/Avo-Bina/';
+   try{window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank')}catch(x){}
+   pedidos[id]=p2;renderReq();hideDlg();toast('Pedido feito. Avisa no WhatsApp.',false);
+   net({method:'PUT',body:JSON.stringify(p2)},'Sem internet: o pedido não foi enviado.',BASE+'/pedidos/'+id+'.json');return}});
+$('#dbody').addEventListener('change',function(e){if(e.target.id==='sw-a'){sw.a=e.target.value;swRe();$('#sw-a')&&$('#sw-a').focus()}else if(e.target.id==='sw-b'){sw.b=e.target.value;swRe();$('#sw-b')&&$('#sw-b').focus()}});
+$('#chg').addEventListener('click',function(e){if(e.target.closest('[data-chgok]')){changes=[];renderChg()}});
+$('#req').addEventListener('click',function(e){var o=e.target.closest('[data-rok]'),n=e.target.closest('[data-rno]');
+ if(n){delReq(n.dataset.rno);toast('Pedido recusado.',false);return}
+ if(o){var id=o.dataset.rok,p=pedidos[id];if(!p)return;
+  if(days[p.a][p.af]!==p.x||days[p.b][p.bf]!==p.y){delReq(id);toast('Já não dá: o mapa mudou entretanto. Pede outra vez.',false);return}
+  undoSnap=JSON.stringify(days);var prev=JSON.parse(undoSnap);days[p.a][p.af]=p.y;days[p.b][p.bf]=p.x;save();render();push(prev,days);delReq(id);toast('Troca feita. O mapa já mudou para todos.',true)}});
 
 render();pull();
 })();
