@@ -147,7 +147,7 @@ h2.sec{margin:28px 0 10px;font-size:1.5rem}
   <section id="req" aria-live="polite"></section>
   <section class="hero" id="hero"></section>
   <div class="row" style="margin-top:14px"><button class="btn alt" id="b-swap">Pedir troca</button><button class="btn alt" id="b-ppl">Nova pessoa</button></div>
-  <button id="b-hist" class="lnk">🕘 Ver alterações</button>
+  <button id="b-hist" class="lnk">Ver alterações</button>
 
   <h2 class="sec" id="h-who">Escolhe o teu nome</h2>
   <div class="who" id="who" role="group" aria-labelledby="h-who"></div>
@@ -393,8 +393,8 @@ $('#b-txt').onclick=function(){showDlg('<h3 id="dt">Texto para o grupo</h3><p cl
  var ta=$('#ta');ta.value=whatsText();
  $('#cp').onclick=function(){var ok1=function(){$('#cpm').textContent='Copiado. Já podes colar no WhatsApp.'},no=function(){ta.focus();ta.select();var done=false;try{done=document.execCommand('copy')}catch(e){}$('#cpm').textContent=done?'Copiado. Já podes colar no WhatsApp.':'Seleciona o texto e copia manualmente.'};
   try{navigator.clipboard.writeText(ta.value).then(ok1,no)}catch(e){no()}}};
-$('#b-img').onclick=function(){showDlg('<h3 id="dt">Imagem para o grupo</h3><p class="sb">Carrega em Guardar ou partilhar para a pôr nas Fotos ou enviar.</p><div id="imgw">A gerar…</div><div class="acts"><button class="btn alt" id="dclose">Fechar</button><button class="btn" id="imgsave">Guardar ou partilhar</button></div>');
- var go=function(){var a=shareDays();$('#imgw').innerHTML='<img alt="Quem está com a mãe de '+(a.length?f1(a[0])+' a '+f1(a[a.length-1]):'')+'. O texto completo está no botão de copiar texto." src="'+makeImage()+'">'};
+$('#b-img').onclick=function(){showDlg('<h3 id="dt">Imagem para o grupo</h3><p class="sb">Carrega em Guardar ou partilhar. Se não abrir nada, mantém o dedo em cima da imagem e escolhe Guardar.</p><div id="imgw">A gerar…</div><div class="acts"><button class="btn alt" id="dclose">Fechar</button><button class="btn" id="imgsave">Guardar ou partilhar</button></div>');
+ var go=function(){var a=shareDays();imgBlob=null;var du=makeImage();try{var bs=atob(du.split(',')[1]),u8=new Uint8Array(bs.length);for(var q=0;q<bs.length;q++)u8[q]=bs.charCodeAt(q);imgBlob=new Blob([u8],{type:'image/png'})}catch(x){}$('#imgw').innerHTML='<img alt="Quem está com a mãe de '+(a.length?f1(a[0])+' a '+f1(a[a.length-1]):'')+'. O texto completo está no botão de copiar texto." src="'+du+'">'};
  try{(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(go,go)}catch(e){go()}};
 /* ---- partilha com a família (Firebase Realtime Database, via REST) ---- */
 var seen=saved.days?JSON.parse(JSON.stringify(days)):null,changes=[],firstPull=true;
@@ -484,7 +484,7 @@ function planText(prev,next){var out=[],lim=key(t0);Object.keys(next).forEach(fu
  return out.length>3?out.slice(0,3).join('\n')+'\ne mais '+(out.length-3)+' dias':out.join('\n')}
 function whenTxt(t){var d=new Date(t),n=new Date(),hm=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2),a=new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime(),b=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();
  return (b===a?'Hoje':b===a-864e5?'Ontem':d.getDate()+' '+MON3[d.getMonth()])+', '+hm}
-function renderHistBtn(){var b=$('#b-hist');if(!b)return;var n=hist.filter(function(e){return e.t>seenTs}).length;b.textContent='🕘 Ver alterações'+(n?' ('+n+(n===1?' nova)':' novas)'):'')}
+function renderHistBtn(){var b=$('#b-hist');if(!b)return;var n=hist.filter(function(e){return e.t>seenTs}).length;b.textContent='Ver alterações'+(n?' ('+n+(n===1?' nova)':' novas)'):'')}
 function histDlg(){var h='<h3 id="dt">Alterações</h3>'+(hist.length?hist.slice(0,40).map(function(e){return '<div style="padding:10px 0;border-top:1px solid var(--line)"><p class="sb" style="margin:0 0 2px">'+whenTxt(e.t)+(e.t>seenTs?' · <b>nova</b>':'')+'</p><p style="margin:0;font-size:1.125rem">'+esc(e.s).replace(/\n/g,'<br>')+'</p></div>'}).join(''):'<p class="sb">Ainda não houve alterações.</p>')+'<div class="acts"><button class="btn" id="hclose">Fechar</button></div>';
  if(hist.length)setSeen(Math.max(seenTs,hist[0].t));showDlg(h);renderHistBtn()}
 $('#b-hist').onclick=histDlg;
@@ -493,7 +493,7 @@ $('#dbody').addEventListener('click',function(e){if(e.target.id==='hclose')hideD
 /* ---- guardar / partilhar ficheiros ---- */
 function dl(blob,name){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},3000)}
 function saveFile(blob,name,type){var f=null;try{f=new File([blob],name,{type:type})}catch(e){}
- if(f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Quem está com a mãe'}).catch(function(err){if(!err||err.name!=='AbortError')dl(blob,name)});return}
+ try{if(f&&navigator.share&&(!navigator.canShare||navigator.canShare({files:[f]}))){navigator.share({files:[f]}).catch(function(err){if(!err||err.name!=='AbortError')dl(blob,name)});return}}catch(e){}
  dl(blob,name)}
 var CRC=(function(){var t=[],c,n,k;for(n=0;n<256;n++){c=n;for(k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 function crc32(b){var c=0xFFFFFFFF;for(var i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
@@ -520,7 +520,8 @@ function xlsxBlob(){var rows=[['Data','Dia da semana','De dia','À noite','Nota'
   {name:'xl/_rels/workbook.xml.rels',data:X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'},
   {name:'xl/worksheets/sheet1.xml',data:sh}])}
 $('#b-xls').onclick=function(){saveFile(xlsxBlob(),'Mapa-quem-esta-com-a-mae.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')};
-$('#dbody').addEventListener('click',function(e){if(e.target.id==='imgsave'){var im=$('#imgw img');if(!im)return;fetch(im.src).then(function(r){return r.blob()}).then(function(b){saveFile(b,'Mapa-quem-esta-com-a-mae.png','image/png')})}});
+var imgBlob=null;
+$('#dbody').addEventListener('click',function(e){if(e.target.id==='imgsave'){if(!imgBlob){toast('A imagem ainda está a ser gerada.',false);return}saveFile(imgBlob,'Mapa-quem-esta-com-a-mae.png','image/png')}});
 
 render();pull();
 })();
