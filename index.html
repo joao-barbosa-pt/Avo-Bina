@@ -123,7 +123,8 @@ h2.sec{margin:28px 0 10px;font-size:1.5rem}
 .sel{width:100%;min-height:56px;padding:0 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-size:1.125rem}
 .acts{display:flex;gap:8px;margin-top:18px;position:sticky;bottom:-28px;background:var(--card);padding:8px 0}
 .acts .btn{flex:1}
-.lnk{display:block;margin:6px auto 0;min-height:48px;padding:0 12px;background:none;border:0;color:var(--mute);font:inherit;font-size:1rem;text-decoration:underline;cursor:pointer}
+.sh{margin-top:26px}.shl{margin:0 0 8px;color:var(--mute);font-size:1rem}.btn.sm{min-height:48px;font-size:1rem;min-width:0;padding:0 8px}
+.lnk{display:flex;align-items:center;justify-content:center;margin:12px auto 0;min-height:48px;padding:0 18px;background:var(--card);border:1.5px solid var(--line);border-radius:999px;color:var(--mute);font:inherit;font-size:1rem;cursor:pointer}
 .rq{margin:14px 0 0;padding:14px 16px;border:2px solid var(--accent);border-radius:18px;background:var(--card)}
 .rq p{margin:0 0 6px;font-size:1.125rem}.rq .big{font-weight:700}
 .chg{margin:14px 0 0;padding:14px 16px;border-radius:18px;background:var(--soft)}
@@ -146,7 +147,7 @@ h2.sec{margin:28px 0 10px;font-size:1.5rem}
   <section id="req" aria-live="polite"></section>
   <section class="hero" id="hero"></section>
   <div class="row" style="margin-top:14px"><button class="btn alt" id="b-swap">Pedir troca</button><button class="btn alt" id="b-ppl">Nova pessoa</button></div>
-  <button id="b-hist" class="lnk">Ver alterações</button>
+  <button id="b-hist" class="lnk">🕘 Ver alterações</button>
 
   <h2 class="sec" id="h-who">Escolhe o teu nome</h2>
   <div class="who" id="who" role="group" aria-labelledby="h-who"></div>
@@ -176,6 +177,11 @@ h2.sec{margin:28px 0 10px;font-size:1.5rem}
     <div id="cdet" aria-live="polite"></div>
   </div>
 
+  <section class="sh" aria-labelledby="h-share">
+    <p class="shl" id="h-share">Guardar ou partilhar</p>
+    <div class="row"><button class="btn alt sm" id="b-img">Imagem</button><button class="btn alt sm" id="b-xls">Excel</button><button class="btn alt sm" id="b-txt">Texto</button></div>
+  </section>
+
   <section class="org" aria-labelledby="h-ed">
     <h2 id="h-ed" style="font-size:1.125rem;color:var(--mute)">Edição</h2>
     <p style="color:var(--mute);font-size:1rem;margin:0 0 10px">Aqui acrescentas pessoas e mudas os dias. Tudo o que mudares muda para toda a família. Podes sempre desfazer.</p>
@@ -183,8 +189,6 @@ h2.sec{margin:28px 0 10px;font-size:1.5rem}
     <p id="sync" style="color:var(--mute);font-size:1rem;margin:10px 0 0" aria-live="off"></p>
     <div id="edp" hidden style="margin-top:14px">
       <button class="btn alt wide" id="b-ppl2" style="margin-bottom:6px">Pessoas da família</button>
-      <h3 style="margin:14px 0 4px;font-size:1.125rem" id="h-share">Enviar ao grupo</h3><p style="color:var(--mute);font-size:1rem;margin:0 0 8px">Só se quiseres avisar por WhatsApp os próximos 14 dias.</p>
-      <div class="row" style="margin-bottom:6px"><button class="btn alt" id="b-txt">Copiar texto</button><button class="btn alt" id="b-img">Ver imagem</button></div>
       <h3 style="margin:14px 0 8px;font-size:1.125rem" id="ptl">Cores</h3>
       <div class="pals" id="pals" role="group" aria-labelledby="ptl"></div>
       <button class="btn alt wide" id="reset">Voltar ao que foi combinado</button>
@@ -389,7 +393,7 @@ $('#b-txt').onclick=function(){showDlg('<h3 id="dt">Texto para o grupo</h3><p cl
  var ta=$('#ta');ta.value=whatsText();
  $('#cp').onclick=function(){var ok1=function(){$('#cpm').textContent='Copiado. Já podes colar no WhatsApp.'},no=function(){ta.focus();ta.select();var done=false;try{done=document.execCommand('copy')}catch(e){}$('#cpm').textContent=done?'Copiado. Já podes colar no WhatsApp.':'Seleciona o texto e copia manualmente.'};
   try{navigator.clipboard.writeText(ta.value).then(ok1,no)}catch(e){no()}}};
-$('#b-img').onclick=function(){showDlg('<h3 id="dt">Imagem para o grupo</h3><p class="sb">Mantém o dedo em cima da imagem para guardar ou partilhar. Ou faz uma captura de ecrã.</p><div id="imgw">A gerar…</div><div class="acts"><button class="btn alt" id="dclose">Fechar</button></div>');
+$('#b-img').onclick=function(){showDlg('<h3 id="dt">Imagem para o grupo</h3><p class="sb">Carrega em Guardar ou partilhar para a pôr nas Fotos ou enviar.</p><div id="imgw">A gerar…</div><div class="acts"><button class="btn alt" id="dclose">Fechar</button><button class="btn" id="imgsave">Guardar ou partilhar</button></div>');
  var go=function(){var a=shareDays();$('#imgw').innerHTML='<img alt="Quem está com a mãe de '+(a.length?f1(a[0])+' a '+f1(a[a.length-1]):'')+'. O texto completo está no botão de copiar texto." src="'+makeImage()+'">'};
  try{(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(go,go)}catch(e){go()}};
 /* ---- partilha com a família (Firebase Realtime Database, via REST) ---- */
@@ -480,11 +484,43 @@ function planText(prev,next){var out=[],lim=key(t0);Object.keys(next).forEach(fu
  return out.length>3?out.slice(0,3).join('\n')+'\ne mais '+(out.length-3)+' dias':out.join('\n')}
 function whenTxt(t){var d=new Date(t),n=new Date(),hm=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2),a=new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime(),b=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();
  return (b===a?'Hoje':b===a-864e5?'Ontem':d.getDate()+' '+MON3[d.getMonth()])+', '+hm}
-function renderHistBtn(){var b=$('#b-hist');if(!b)return;var n=hist.filter(function(e){return e.t>seenTs}).length;b.textContent='Ver alterações'+(n?' ('+n+(n===1?' nova)':' novas)'):'')}
+function renderHistBtn(){var b=$('#b-hist');if(!b)return;var n=hist.filter(function(e){return e.t>seenTs}).length;b.textContent='🕘 Ver alterações'+(n?' ('+n+(n===1?' nova)':' novas)'):'')}
 function histDlg(){var h='<h3 id="dt">Alterações</h3>'+(hist.length?hist.slice(0,40).map(function(e){return '<div style="padding:10px 0;border-top:1px solid var(--line)"><p class="sb" style="margin:0 0 2px">'+whenTxt(e.t)+(e.t>seenTs?' · <b>nova</b>':'')+'</p><p style="margin:0;font-size:1.125rem">'+esc(e.s).replace(/\n/g,'<br>')+'</p></div>'}).join(''):'<p class="sb">Ainda não houve alterações.</p>')+'<div class="acts"><button class="btn" id="hclose">Fechar</button></div>';
  if(hist.length)setSeen(Math.max(seenTs,hist[0].t));showDlg(h);renderHistBtn()}
 $('#b-hist').onclick=histDlg;
 $('#dbody').addEventListener('click',function(e){if(e.target.id==='hclose')hideDlg()});
+
+/* ---- guardar / partilhar ficheiros ---- */
+function dl(blob,name){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},3000)}
+function saveFile(blob,name,type){var f=null;try{f=new File([blob],name,{type:type})}catch(e){}
+ if(f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Quem está com a mãe'}).catch(function(err){if(!err||err.name!=='AbortError')dl(blob,name)});return}
+ dl(blob,name)}
+var CRC=(function(){var t=[],c,n,k;for(n=0;n<256;n++){c=n;for(k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(b){var c=0xFFFFFFFF;for(var i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+function zipStore(files){var enc=new TextEncoder(),parts=[],cd=[],off=0;
+ function u16(v){return [v&255,(v>>8)&255]}function u32(v){return [v&255,(v>>8)&255,(v>>16)&255,(v>>>24)&255]}
+ files.forEach(function(f){var nm=enc.encode(f.name),d=enc.encode(f.data),crc=crc32(d);
+  var lh=[].concat(u32(0x04034b50),u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),u32(crc),u32(d.length),u32(d.length),u16(nm.length),u16(0));
+  parts.push(new Uint8Array(lh),nm,d);
+  cd.push([].concat(u32(0x02014b50),u16(20),u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),u32(crc),u32(d.length),u32(d.length),u16(nm.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(off)),nm);
+  off+=lh.length+nm.length+d.length});
+ var cdLen=0,cdp=[];cd.forEach(function(x){var u=x instanceof Uint8Array?x:new Uint8Array(x);cdp.push(u);cdLen+=u.length});
+ var end=new Uint8Array([].concat(u32(0x06054b50),u16(0),u16(0),u16(files.length),u16(files.length),u32(cdLen),u32(off),u16(0)));
+ return new Blob(parts.concat(cdp,[end]),{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+function xe(v){return String(v).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+function xlsxBlob(){var rows=[['Data','Dia da semana','De dia','À noite','Nota']];
+ for(var t=A;t<=Z;t+=MS){var a=days[key(t)];rows.push([('0'+dn(t)).slice(-2)+'/'+('0'+(mn(t)+1)).slice(-2)+'/'+new Date(t).getUTCFullYear(),DOWL[wd(t)],a.d||'',a.n||'',HOL[key(t)]||''])}
+ var col='ABCDE',sh='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols><col min="1" max="1" width="13" customWidth="1"/><col min="2" max="2" width="18" customWidth="1"/><col min="3" max="4" width="14" customWidth="1"/><col min="5" max="5" width="14" customWidth="1"/></cols><sheetData>'+
+  rows.map(function(r,i){return '<row r="'+(i+1)+'">'+r.map(function(v,j){return '<c r="'+col[j]+(i+1)+'" t="inlineStr"><is><t>'+xe(v)+'</t></is></c>'}).join('')+'</row>'}).join('')+'</sheetData></worksheet>',
+  X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+ return zipStore([
+  {name:'[Content_Types].xml',data:X+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'},
+  {name:'_rels/.rels',data:X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+  {name:'xl/workbook.xml',data:X+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Mapa" sheetId="1" r:id="rId1"/></sheets></workbook>'},
+  {name:'xl/_rels/workbook.xml.rels',data:X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'},
+  {name:'xl/worksheets/sheet1.xml',data:sh}])}
+$('#b-xls').onclick=function(){saveFile(xlsxBlob(),'Mapa-quem-esta-com-a-mae.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')};
+$('#dbody').addEventListener('click',function(e){if(e.target.id==='imgsave'){var im=$('#imgw img');if(!im)return;fetch(im.src).then(function(r){return r.blob()}).then(function(b){saveFile(b,'Mapa-quem-esta-com-a-mae.png','image/png')})}});
 
 render();pull();
 })();
