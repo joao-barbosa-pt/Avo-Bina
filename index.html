@@ -144,7 +144,7 @@ h2.sec{margin:28px 0 10px;font-size:1.5rem}
   <section id="chg" aria-live="polite"></section>
   <section id="req" aria-live="polite"></section>
   <section class="hero" id="hero"></section>
-  <button class="btn alt wide" id="b-swap" style="margin-top:14px">Pedir uma troca</button>
+  <div class="row" style="margin-top:14px"><button class="btn alt" id="b-swap">Pedir troca</button><button class="btn alt" id="b-ppl">Nova pessoa</button></div>
 
   <h2 class="sec" id="h-who">Escolhe o teu nome</h2>
   <div class="who" id="who" role="group" aria-labelledby="h-who"></div>
@@ -170,7 +170,7 @@ h2.sec{margin:28px 0 10px;font-size:1.5rem}
       <button class="btn alt" id="nm" aria-label="Mês seguinte">Depois ›</button>
     </div>
     <div class="cal" id="cal"></div>
-    <p class="ck">Em cada dia: <b>em cima</b> ☀️ de dia, <b>em baixo</b> 🌙 à noite. Os irmãos têm cor. A Fátima aparece a cinzento claro. Toca num dia para ver os detalhes.</p>
+    <p class="ck">Em cada dia: <b>em cima</b> ☀️ de dia, <b>em baixo</b> 🌙 à noite. Os irmãos têm cor. A Fátima aparece a cinzento claro. Toca num dia para ver ou mudar.</p>
     <div id="cdet" aria-live="polite"></div>
   </div>
 
@@ -189,7 +189,7 @@ h2.sec{margin:28px 0 10px;font-size:1.5rem}
     <button class="btn alt wide" id="ed" aria-pressed="false">Entrar no modo de edição</button>
     <p id="sync" style="color:var(--mute);font-size:1rem;margin:10px 0 0" aria-live="off"></p>
     <div id="edp" hidden style="margin-top:14px">
-      <h3 style="margin:0 0 4px;font-size:1.125rem">Família</h3><p style="color:var(--mute);font-size:1rem;margin:0">Acrescenta quem mais vem ajudar.</p><div class="fam"><input id="nn" maxlength="14" placeholder="Nome" aria-label="Nome da pessoa"><button class="btn" id="nadd">Acrescentar</button></div><div id="nlist"></div>
+      <button class="btn alt wide" id="b-ppl2" style="margin-bottom:6px">Pessoas da família</button>
       <h3 style="margin:14px 0 8px;font-size:1.125rem" id="ptl">Cores</h3>
       <div class="pals" id="pals" role="group" aria-labelledby="ptl"></div>
       <button class="btn alt wide" id="reset">Voltar ao que foi combinado</button>
@@ -276,7 +276,7 @@ function heroHTML(){var a=days[key(t0)],eb=today<A?'Ainda não começou. Primeir
  return h}
 function rowHTML(t){var a=days[key(t)],h=HOL[key(t)];
  return '<div class="r"><div class="rd"><b>'+f1(t)+'</b>'+(h?'<em>'+h+'</em>':'')+'</div><div class="rl"><span class="lab">☀️ De dia</span>'+chip(a.d)+'</div><div class="rl"><span class="lab">🌙 À noite</span>'+chip(a.n)+'</div>'+
-  (editing?'<button class="btn alt chg" data-day="'+t+'" aria-label="Mudar '+DOWL[wd(t)]+' '+dn(t)+' de '+MONL[mn(t)]+'">Mudar</button>':'')+'</div>'}
+  '<button class="btn alt chg" data-day="'+t+'" aria-label="Mudar '+DOWL[wd(t)]+' '+dn(t)+' de '+MONL[mn(t)]+'">Mudar</button>'+'</div>'}
 function whoHTML(){return allNames().concat(['Fátima']).map(function(p){return '<button class="wb" data-who="'+p+'" aria-pressed="'+(who===p)+'"><i class="dot '+cls(p)+'" aria-hidden="true"></i>'+p+'</button>'}).join('')}
 function runs(field,P){var out=[],s=null,pv=null;for(var t=t0;t<=Z;t+=MS){if(days[key(t)][field]===P){if(s===null)s=t;pv=t}else if(s!==null){out.push({a:s,z:pv,f:field});s=null}}if(s!==null)out.push({a:s,z:pv,f:field});return out}
 function mineHTML(){if(!who)return '';var r=runs('n',who).concat(runs('d',who)).sort(function(x,y){return x.a-y.a}).slice(0,6);
@@ -285,6 +285,8 @@ function mineHTML(){if(!who)return '';var r=runs('n',who).concat(runs('d',who)).
  r.forEach(function(x){h+='<p>'+(x.f==='n'?'🌙 <b>À noite:</b> ':'☀️ <b>De dia:</b> ')+(x.a===x.z?f1(x.a):two(x.a,x.z))+'</p>'});
  return h+'</div>'}
 function sym(p){if(!p)return '?';if(p==='Ninguém')return '—';var c=p.charAt(0).toUpperCase(),dup=allNames().concat(['Fátima']).some(function(o){return o!==p&&o.charAt(0).toUpperCase()===c});return dup?p.slice(0,2):c}
+function daySheet(t){var a=days[key(t)],h=HOL[key(t)];
+ showDlg('<h3 id="dt">'+DOWL[wd(t)]+' '+dn(t)+' de '+MONL[mn(t)]+(h?' · '+h:'')+'</h3>'+rows2(a)+'<div class="acts" style="position:static;flex-wrap:wrap;margin-top:14px"><button class="btn" style="flex-basis:100%" data-chg="'+t+'">Mudar este dia</button><button class="btn alt" id="vsw">Pedir troca</button><button class="btn alt" id="dcancel">Fechar</button></div>')}
 function dayDetail(t){var a=days[key(t)],h=HOL[key(t)];
  return '<div class="hero" style="margin-top:12px"><h3 class="ht">'+DOWL[wd(t)]+' '+dn(t)+' de '+MONL[mn(t)]+(h?' · '+h:'')+'</h3>'+rows2(a)+
   '<div class="acts" style="position:static;padding:0;margin:4px 0 12px"><button class="btn alt" id="dsw">Pedir troca</button><button class="btn" data-day="'+t+'" aria-label="Mudar '+DOWL[wd(t)]+' '+dn(t)+' de '+MONL[mn(t)]+'">Mudar este dia</button></div></div>'}
@@ -313,7 +315,7 @@ function render(){renderReq();
  $('#pals').innerHTML=palsHTML();
  $('#v-list').setAttribute('aria-pressed',view==='list');$('#v-cal').setAttribute('aria-pressed',view==='cal');
  $('#listv').hidden=view!=='list';$('#calv').hidden=view!=='cal';
- if(view==='cal'){$('#mt').textContent=MONL[mn(MONTHS[cm])]+' '+new Date(MONTHS[cm]).getUTCFullYear();$('#cal').innerHTML=calHTML();$('#pm').disabled=cm===0;$('#nm').disabled=cm===MONTHS.length-1;$('#cdet').innerHTML=calSel&&mn(calSel)===mn(MONTHS[cm])?dayDetail(calSel):''}
+ if(view==='cal'){$('#mt').textContent=MONL[mn(MONTHS[cm])]+' '+new Date(MONTHS[cm]).getUTCFullYear();$('#cal').innerHTML=calHTML();$('#pm').disabled=cm===0;$('#nm').disabled=cm===MONTHS.length-1;$('#cdet').innerHTML=''}
  $('#ed').textContent=editing?'Sair do modo de edição':'Entrar no modo de edição';$('#ed').setAttribute('aria-pressed',editing);$('#edp').hidden=!editing}
 
 /* ---------- diálogo ---------- */
@@ -368,7 +370,7 @@ $('#v-list').onclick=function(){view='list';render();$('#v-list').focus()};
 $('#v-cal').onclick=function(){view='cal';render();$('#v-cal').focus()};
 function gotoMonth(d){cm=Math.min(Math.max(cm+d,0),MONTHS.length-1);calSel=Math.min(Math.max(today>=MONTHS[cm]&&mn(today)===mn(MONTHS[cm])?today:MONTHS[cm],A),Z);render();$(d<0?'#pm':'#nm').disabled?$('#mt').focus&&0:$(d<0?'#pm':'#nm').focus()}
 $('#pm').onclick=function(){gotoMonth(-1)};$('#nm').onclick=function(){gotoMonth(1)};
-$('#calv').addEventListener('click',function(e){var c=e.target.closest('[data-cday]');if(c){calSel=+c.dataset.cday;render();var n=document.querySelector('[data-cday="'+calSel+'"]');if(n)n.focus();return}var b=e.target.closest('[data-day]');if(b)openDay(+b.dataset.day)});
+$('#calv').addEventListener('click',function(e){var c=e.target.closest('[data-cday]');if(c){calSel=+c.dataset.cday;render();daySheet(calSel);return}var b=e.target.closest('[data-day]');if(b)openDay(+b.dataset.day)});
 $('#pw').onclick=function(){wk-=7*MS;render();$($('#pw').disabled?'#nw':'#pw').focus()};
 $('#nw').onclick=function(){wk+=7*MS;render();$($('#nw').disabled?'#pw':'#nw').focus()};
 
@@ -432,9 +434,12 @@ function diffTxt(a,b){var out=[],lim=key(t0);Object.keys(b).forEach(function(k){
 function renderChg(){var e=$('#chg');if(!e)return;if(!changes.length){e.innerHTML='';return}
  var shown=changes.slice(0,5).map(function(x){return '<p>'+x+'</p>'}).join('')+(changes.length>5?'<p>e mais '+(changes.length-5)+' dias. Vê no calendário.</p>':'');
  e.innerHTML='<div class="chg"><p class="big" style="font-weight:700">Mudou desde a tua última visita:</p>'+shown+'<div class="acts" style="position:static;margin-top:8px;padding:0"><button class="btn alt" data-chgok="1">Percebi</button></div></div>'}
-function renderNames(){var e=$('#nlist');if(!e)return;e.innerHTML=extra.map(function(n){return '<div class="nm"><span class="p"><i class="dot '+cls(n)+'" aria-hidden="true"></i>'+esc(n)+'</span><button class="btn alt" style="min-height:48px;padding:0 14px" data-nrm="'+esc(n)+'">Tirar</button></div>'}).join('')}
+function namesHTML(msg){return '<h3 id="dt">Pessoas da família</h3><p class="sb">Acrescenta quem mais vem ajudar. Aparece para toda a gente.</p><div class="fam"><input id="nn" maxlength="14" placeholder="Nome" aria-label="Nome da pessoa"><button class="btn" id="nadd">Acrescentar</button></div><p id="nmsg" class="sb" style="min-height:1.5em;color:var(--hol)">'+(msg||'')+'</p>'+
+ (extra.length?'<h4>Já acrescentadas</h4>'+extra.map(function(n){return '<div class="nm"><span class="p"><i class="dot '+cls(n)+'" aria-hidden="true"></i>'+esc(n)+'</span><button class="btn alt" style="min-height:48px;padding:0 14px" data-nrm="'+esc(n)+'">Tirar</button></div>'}).join(''):'')+
+ '<div class="acts"><button class="btn" id="nclose">Fechar</button></div>'}
+function namesDlg(msg,focus){if($('#dlg').hidden)showDlg(namesHTML(msg));else $('#dbody').innerHTML=namesHTML(msg);if(focus){var i=$('#nn');if(i)i.focus()}}
 function saveNames(){net({method:'PUT',body:JSON.stringify(extra)},'Sem internet: o nome só ficou neste telemóvel.',BASE+'/nomes.json')}
-function renderReq(){renderNames();renderChg();var ids=Object.keys(pedidos||{}),h='';ids.forEach(function(id){var p=pedidos[id];if(!p||!days[p.a]||!days[p.b])return;
+function renderReq(){renderChg();var ids=Object.keys(pedidos||{}),h='';ids.forEach(function(id){var p=pedidos[id];if(!p||!days[p.a]||!days[p.b])return;
  h+='<div class="rq"><p><span class="big">'+esc(p.x)+'</span> pede a <span class="big">'+esc(p.y)+'</span> para trocar:</p><p>'+esc(p.x)+' dá <b>'+slotTxt(p.a,p.af)+'</b><br>'+esc(p.y)+' dá <b>'+slotTxt(p.b,p.bf)+'</b></p><p style="font-size:1rem;color:var(--mute)">'+esc(p.y)+', aceitas?</p><div class="acts"><button class="btn alt" data-rno="'+esc(id)+'">Recusar</button><button class="btn" data-rok="'+esc(id)+'">Aceitar</button></div></div>'});
  var e=$('#req');if(e)e.innerHTML=h}
 function delReq(id){delete pedidos[id];renderReq();net({method:'DELETE'},'Sem internet: não consegui apagar o pedido.',BASE+'/pedidos/'+id+'.json')}
@@ -448,13 +453,17 @@ $('#dbody').addEventListener('click',function(e){var b=e.target.closest('[data-s
    pedidos[id]=p2;renderReq();hideDlg();toast('Pedido feito. Avisa no WhatsApp.',false);
    net({method:'PUT',body:JSON.stringify(p2)},'Sem internet: o pedido não foi enviado.',BASE+'/pedidos/'+id+'.json');return}});
 $('#dbody').addEventListener('change',function(e){if(e.target.id==='sw-a'){sw.a=e.target.value;swRe();$('#sw-a')&&$('#sw-a').focus()}else if(e.target.id==='sw-b'){sw.b=e.target.value;swRe();$('#sw-b')&&$('#sw-b').focus()}});
-$('#nadd').onclick=function(){var v=$('#nn').value.replace(/\s+/g,' ').trim();if(!v){$('#nn').focus();return}
- if(PEOPLEf().concat(['Falta','?']).some(function(o){return o.toLowerCase()===v.toLowerCase()})){toast('Esse nome já existe.',false);return}
- extra=extra.concat([v]);$('#nn').value='';save();render();saveNames();toast(v+' foi acrescentado.',false)};
-$('#nlist').addEventListener('click',function(e){var b=e.target.closest('[data-nrm]');if(!b)return;var n=b.dataset.nrm;
- var used=Object.keys(days).some(function(k){return days[k].d===n||days[k].n===n});
- if(used){toast(n+' ainda tem dias no mapa. Muda esses dias primeiro.',false);return}
- extra=extra.filter(function(o){return o!==n});save();render();saveNames()});
+$('#b-ppl').onclick=function(){namesDlg()};$('#b-ppl2').onclick=function(){namesDlg()};
+$('#dbody').addEventListener('click',function(e){
+ if(e.target.id==='nclose'){hideDlg();return}
+ if(e.target.id==='nadd'){var v=$('#nn').value.replace(/\s+/g,' ').trim();if(!v){$('#nn').focus();return}
+  if(PEOPLEf().concat(['Falta','?']).some(function(o){return o.toLowerCase()===v.toLowerCase()})){namesDlg('Esse nome já existe.',true);return}
+  extra=extra.concat([v]);save();render();saveNames();namesDlg('',true);return}
+ var b=e.target.closest('[data-nrm]');if(b){var n=b.dataset.nrm,used=Object.keys(days).some(function(k){return days[k].d===n||days[k].n===n});
+  if(used){namesDlg(n+' ainda tem dias no mapa. Muda esses dias primeiro.');return}
+  extra=extra.filter(function(o){return o!==n});save();render();saveNames();namesDlg('')}
+ if(e.target.id==='vsw'){sw={};swShow()}
+ var m=e.target.closest('[data-chg]');if(m){openDay(+m.dataset.chg)}});
 $('#calv').addEventListener('click',function(e){if(e.target.id==='dsw'){sw={};swShow()}});
 $('#chg').addEventListener('click',function(e){if(e.target.closest('[data-chgok]')){changes=[];renderChg()}});
 $('#req').addEventListener('click',function(e){var o=e.target.closest('[data-rok]'),n=e.target.closest('[data-rno]');
