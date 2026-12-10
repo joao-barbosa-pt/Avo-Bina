@@ -137,7 +137,7 @@ h2.sec{margin:28px 0 10px;font-size:1.5rem}
 .offb{margin:12px 0 0;padding:12px 14px;border-radius:14px;background:#FDECEA;color:#7A1710;border:2px solid #B3261E;font-weight:700;font-size:1.0625rem}
 .offb[hidden]{display:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.toast span{flex:1}.toast #tx{min-width:48px;padding:0;border:0;font-size:1.25rem}
+.toast{flex-wrap:wrap;gap:8px}.toast span{flex:1 1 100%}.toast button{padding:0 12px}.toast #twa{flex:1 1 auto}.toast #twa{background:#25A66B;border-color:#25A66B}.toast #tx{min-width:44px;padding:0;border:0;font-size:1.25rem}
 .rq .acts .btn{min-width:0}
 </style>
 </head>
@@ -151,13 +151,11 @@ h2.sec{margin:28px 0 10px;font-size:1.5rem}
   <p class="offb" id="off" role="status" hidden></p>
 
   <section id="chg" aria-live="polite"></section>
-  <section id="req" aria-live="polite"></section>
   <section class="hero" id="hero"></section>
-  <div class="row" style="margin-top:14px"><button class="btn alt" id="b-swap">Pedir troca</button></div>
   <button id="b-hist" class="lnk">Ver alterações</button>
 
   <h2 class="sec" id="h-who">Quem és tu?</h2>
-  <p class="shl" style="margin:-4px 0 10px">Escolhe o teu nome para ver os teus dias e responder a pedidos de troca.</p>
+  <p class="shl" style="margin:-4px 0 10px">Escolhe o teu nome para ver só os teus dias.</p>
   <div class="who" id="who" role="group" aria-labelledby="h-who"></div>
   <div id="mine" aria-live="polite"></div>
 
@@ -188,7 +186,7 @@ h2.sec{margin:28px 0 10px;font-size:1.5rem}
 
   <section class="sh" aria-labelledby="h-share">
     <p class="shl" id="h-share">Guardar ou partilhar</p>
-    <div class="row"><button class="btn alt sm" id="b-img">Imagem</button><button class="btn alt sm" id="b-xls">Excel</button><button class="btn alt sm" id="b-txt">Texto</button></div>
+    <div class="row"><button class="btn alt sm" id="b-img">Imagem</button><button class="btn alt sm" id="b-xls">Excel</button><button class="btn alt sm" id="b-txt" hidden>Texto</button></div>
   </section>
 
   <section class="org" aria-labelledby="h-ed">
@@ -212,7 +210,7 @@ h2.sec{margin:28px 0 10px;font-size:1.5rem}
     <div id="dbody"></div>
   </div>
 </div>
-<div class="toast" id="toast" hidden><span id="tmsg"></span><button id="tundo">Desfazer</button><button id="tx" aria-label="Fechar aviso">✕</button></div>
+<div class="toast" id="toast" hidden><span id="tmsg"></span><button id="tundo">Desfazer</button><button id="twa" hidden>Avisar no grupo</button><button id="tx" aria-label="Fechar aviso">✕</button></div>
 <p class="sr" id="live" role="status"></p>
 
 <script>
@@ -307,7 +305,7 @@ function mineHTML(){if(!who)return '';var r=runs('n',who).concat(runs('d',who)).
  return h+'</div>'}
 function sym(p){if(!p)return '?';if(p==='Ninguém')return '—';var ch=Array.from(p),c=ch[0].toUpperCase(),dup=allNames().concat(['Fátima']).some(function(o){return o!==p&&Array.from(o)[0].toUpperCase()===c});return dup?ch.slice(0,2).join(''):c}
 function daySheet(t){var a=days[key(t)],h=HOL[key(t)];
- showDlg('<h3 id="dt">'+DOWL[wd(t)]+' '+dn(t)+' de '+MONL[mn(t)]+(h?' · '+h:'')+'</h3>'+rows2(a)+'<div class="acts" style="position:static;flex-wrap:wrap;margin-top:14px"><button class="btn" style="flex-basis:100%" id="dcancel">Fechar</button><button class="btn alt" data-chg="'+t+'">Mudar este dia</button><button class="btn alt" id="vsw">Pedir troca</button></div>')}
+ showDlg('<h3 id="dt">'+DOWL[wd(t)]+' '+dn(t)+' de '+MONL[mn(t)]+(h?' · '+h:'')+'</h3>'+rows2(a)+'<div class="acts" style="position:static;flex-wrap:wrap;margin-top:14px"><button class="btn" style="flex-basis:100%" id="dcancel">Fechar</button><button class="btn alt" style="flex-basis:100%" data-chg="'+t+'">Mudar este dia</button></div>')}
 function dayDetail(t){var a=days[key(t)],h=HOL[key(t)];
  return '<div class="hero" style="margin-top:12px"><h3 class="ht">'+DOWL[wd(t)]+' '+dn(t)+' de '+MONL[mn(t)]+(h?' · '+h:'')+'</h3>'+rows2(a)+
   '<div class="acts" style="position:static;padding:0;margin:4px 0 12px"><button class="btn alt" id="dsw">Pedir troca</button><button class="btn" data-day="'+t+'" aria-label="Mudar '+DOWL[wd(t)]+' '+dn(t)+' de '+MONL[mn(t)]+'">Mudar este dia</button></div></div>'}
@@ -353,9 +351,10 @@ function openDay(t){curDay=t;var a=days[key(t)];pend={d:a.d,n:a.n};var o='<optio
   '<h4>☀️ De dia</h4>'+optsHTML('d')+'<h4>🌙 À noite</h4>'+optsHTML('n')+
   '<h4>Repetir</h4><select class="sel" id="upto" aria-label="Repetir nos dias seguintes">'+o+'</select>'+
   '<div class="acts"><button class="btn alt" id="dcancel">Cancelar</button><button class="btn" id="dsave">Guardar</button></div>')}
-var undoList=null,tt=null;
+var undoList=null,tt=null,waMsg='';
 function setUndo(prev,next){undoList=[];Object.keys(next).forEach(function(k){['n','d'].forEach(function(f){if(prev[k]&&prev[k][f]!==next[k][f])undoList.push({k:k,f:f,o:prev[k][f],n:next[k][f]})})})}
-function toast(msg,canUndo,low){var t=$('#toast');if(low&&!t.hidden&&!$('#tundo').hidden)return;$('#tmsg').textContent=msg;$('#live').textContent='';$('#live').textContent=msg;$('#tundo').hidden=!canUndo;t.hidden=false;clearTimeout(tt);tt=setTimeout(function(){t.hidden=true},canUndo?30000:9000)}
+function toast(msg,canUndo,low,wa){var t=$('#toast');if(low&&!t.hidden&&!$('#tundo').hidden)return;$('#tmsg').textContent=msg;$('#live').textContent='';$('#live').textContent=msg;$('#tundo').hidden=!canUndo;$('#twa').hidden=!wa;t.hidden=false;clearTimeout(tt);tt=setTimeout(function(){t.hidden=true},canUndo?30000:9000)}
+$('#twa').onclick=function(){try{window.open('https://wa.me/?text='+encodeURIComponent(waMsg),'_blank')}catch(e){}};
 $('#tx').onclick=function(){$('#toast').hidden=true};
 
 /* ---------- texto e imagem ---------- */
@@ -409,8 +408,8 @@ $('#dbody').addEventListener('click',function(e){
   if(e.target.id==='dsave'){var up=+$('#upto').value,cur=days[key(curDay)],prev=clone(days);
   ['d','n'].forEach(function(f){if(pend[f]!==cur[f])setRange(curDay,up,f,pend[f])});
   if(JSON.stringify(prev)===JSON.stringify(days)){hideDlg();toast('Não mudaste nada.',false);return}
-  var pt=planText(prev,days);setUndo(prev,days);save();render();hideDlg();toast('A guardar…',true);
-  push(prev,days).then(function(ok){if(ok)toast('Guardado para todos: '+f1(curDay)+'.',true)});if(pt)logEv(pt);return}
+  var pt=planText(prev,days);setUndo(prev,days);save();render();hideDlg();waMsg='Avó Bina: mudei isto no mapa.\n'+(pt||'')+'\nVer: https://joao-barbosa-pt.github.io/Avo-Bina/';toast('A guardar…',true,false,true);
+  push(prev,days).then(function(ok){if(ok)toast('Guardado para todos: '+f1(curDay)+'.',true,false,true)});if(pt)logEv(pt);return}
  if(e.target.id==='rsave'){var pv0=clone(days);days=defaults();setUndo(pv0,days);seenSnap=clone(days);outbox={};saveOut();save();render();hideDlg();wipe();logEv('O mapa voltou ao que foi combinado.');toast('Voltou ao que foi combinado, para todos.',true);return}
  if(e.target.id==='rcancel'){hideDlg();return}
  if(e.target.id==='dclose'){hideDlg()}});
@@ -503,7 +502,7 @@ function renderReq(){renderChg();var h='';Object.keys(pedidos||{}).sort().forEac
  var e=$('#req');if(e)e.innerHTML=h}
 function delReq(id){delete pedidos[id];renderReq();net({method:'DELETE'},'Sem internet: não consegui apagar o pedido.',BASE+'/pedidos/'+id+'.json')}
 function swNew(){sw=(who&&who!=='Fátima')?{me:who}:{};swShow()}
-$('#b-swap').onclick=swNew;
+
 $('#dbody').addEventListener('click',function(e){var b=e.target.closest('[data-sw]');
  if(b){var p=b.dataset.sw.split('|');if(p[0]==='me'){sw={me:p[1]}}else{sw.other=p[1];sw.b=''}swRe();var n=document.querySelector('[data-sw="'+p[0]+'|'+p[1]+'"]');if(n)n.focus();return}
  if(e.target.id==='sw-no'){hideDlg();return}
@@ -530,20 +529,7 @@ $('#dbody').addEventListener('click',function(e){
 
 $('#chg').addEventListener('click',function(e){if(e.target.closest('[data-chgok]')){changes=[];seenSnap=clone(days);save();renderChg()}});
 $('#hero').addEventListener('click',function(e){if(e.target.id==='retry'){ls=0;render();pull(true)}});
-$('#req').addEventListener('click',function(e){var o=e.target.closest('[data-rok]'),n=e.target.closest('[data-rno]'),dl2=e.target.closest('[data-rdel]'),wa=e.target.closest('[data-rwa]'),im=e.target.closest('[data-iam]');
- if(im){who=im.dataset.iam;saveWho();render();return}
- if(dl2){delReq(dl2.dataset.rdel);return}
- if(wa){var q0=pedidos[wa.dataset.rwa];if(q0)openWA(q0);return}
- if(n){var id0=n.dataset.rno,q=pedidos[id0];if(!q)return;q.st='no';renderReq();logEv(q.y+' recusou a troca pedida por '+q.x+'.');net({method:'PATCH',body:JSON.stringify({st:'no'})},'Sem internet: a resposta não foi enviada.',BASE+'/pedidos/'+id0+'.json');toast('Recusaste. A pessoa vai ver.',false);return}
- if(o){var id=o.dataset.rok,p=pedidos[id];if(!p||who!==p.y)return;o.disabled=true;
-  var gj=function(u){return fetch(u,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()})};
-  Promise.all([gj(BASE+'/pedidos/'+id+'.json'),gj(BASE+'/over/'+p.a+'.json'),gj(BASE+'/over/'+p.b+'.json')]).then(function(r){
-   if(!r[0]||r[0].st==='no'){delete pedidos[id];renderReq();toast('Este pedido já foi tratado.',false);return}
-   var fa=freshDay(p.a,r[1]),fb=p.a===p.b?fa:freshDay(p.b,r[2]);
-   if(fa[p.af]!==p.x||fb[p.bf]!==p.y){days[p.a]=fa;days[p.b]=fb;save();render();toast('Já não dá: o mapa mudou entretanto. Pede outra vez.',false);return}
-   return fetch(BASE+'/pedidos/'+id+'.json',{method:'DELETE'}).then(function(d){if(!d.ok)throw 0;var prev=clone(days);days[p.a]=fa;days[p.b]=fb;days[p.a][p.af]=p.y;days[p.b][p.bf]=p.x;setUndo(prev,days);delete pedidos[id];save();render();toast('A guardar a troca…',true);
-    push(prev,days).then(function(ok){if(ok)toast('Troca feita. O mapa já mudou para todos.',true)});logEv('Troca feita: '+p.x+' e '+p.y+' trocaram. '+p.x+' deu '+slotTxt(p.a,p.af)+' e ficou com '+slotTxt(p.b,p.bf)+'.')})
-  }).catch(function(){o.disabled=false;toast('Sem internet: não consegui aceitar. Tenta outra vez.',false)})}});
+
 
 /* ---- histórico partilhado ---- */
 var hist=[],seenTs=0;
