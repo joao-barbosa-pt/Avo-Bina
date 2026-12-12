@@ -141,6 +141,10 @@ h2.sec{margin:28px 0 10px;font-size:1.5rem}
 .md.on .tg{display:inline-block;margin-bottom:6px;padding:2px 10px;border-radius:999px;background:var(--accent);color:#fff;font-size:.9375rem;font-weight:700}
 .md.on h4{font-size:1.5rem}.md.on ul{font-size:1.375rem;font-weight:700;line-height:1.7;padding-left:1.1em}
 .md.pa{opacity:1}.md .pt{font-weight:400;font-size:.9375rem}
+.me{color:var(--ink)}.me label{display:block;margin-top:10px;font-size:1rem;color:var(--mute)}
+.me input,.me textarea{display:block;width:100%;min-height:52px;margin-top:4px;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:1.125rem}
+.me textarea{line-height:1.45;resize:vertical}.me .btn{margin-top:12px;width:100%}
+#mmsg{margin:10px 0 0;color:var(--hol);font-weight:700}
 .mnote{margin:14px 0 0;font-size:.9375rem;color:var(--mute)}
 .toast{position:fixed;left:12px;right:12px;bottom:12px;max-width:536px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;background:#14202B;color:#fff;border-radius:16px;z-index:20;font-size:1.125rem}
 .toast[hidden]{display:none}
@@ -207,6 +211,7 @@ h2.sec{margin:28px 0 10px;font-size:1.5rem}
     <p id="sync" style="color:var(--mute);font-size:1rem;margin:10px 0 0" aria-live="off"></p>
     <div id="edp" hidden style="margin-top:14px">
       <button class="btn alt wide" id="b-ppl2" style="margin-bottom:6px">Pessoas da família</button>
+      <button class="btn alt wide" id="b-medit" style="margin-bottom:6px">Editar medicação</button>
       <h3 style="margin:14px 0 8px;font-size:1.125rem" id="ptl">Cores</h3>
       <div class="pals" id="pals" role="group" aria-labelledby="ptl"></div>
       <button class="btn alt wide" id="reset">Voltar ao que foi combinado</button>
@@ -301,13 +306,37 @@ function wkend(){var w=wd(t0),d=w===6?7:w===0?6:(6-w+7)%7,s=t0+d*MS;if(s>Z)retur
  if(u<=Z){var b=days[key(u)];h+='<br>Domingo: de dia '+esc(nm(b.d))+', à noite '+esc(nm(b.n))+'.'}
  return h+'</p>'}
 var MED=[{t:'08:30',n:'Jejum',i:['1 Eutirox']},{t:'09:30',n:'Pequeno-almoço',i:['1 Concor','1 Lasix','1 Cipralex','1 Glyxambi','1 Paxilfar','1 Metformina']},{t:'12:30',n:'Almoço',i:['1 saqueta de Movicol']},{t:'20:00',n:'Jantar',i:['1 Metformina','1 Paxilfar']},{t:'22:30',n:'Ceia',i:['20 gotas de Dulcolax','1 Lorenin']}];
+function cl(t,n){return Array.from(String(t).replace(/[\u0000-\u001f\u007f<>"'`|\\]/g,' ').replace(/\s+/g,' ').trim()).slice(0,n).join('')}
+function cleanMed(x){if(x&&!Array.isArray(x)&&typeof x==='object')x=Object.keys(x).map(function(k){return x[k]});if(!Array.isArray(x))return null;var o=[];
+ x.slice(0,12).forEach(function(d){if(!d||typeof d.t!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(d.t))return;var it=d.i;if(it&&!Array.isArray(it)&&typeof it==='object')it=Object.keys(it).map(function(k){return it[k]});if(!Array.isArray(it))return;
+  it=it.map(function(q){return typeof q==='string'?cl(q,60):''}).filter(Boolean).slice(0,14);var n=typeof d.n==='string'?cl(d.n,24):'';if(!it.length||!n)return;o.push({t:d.t,n:n,i:it})});
+ o.sort(function(a,b){return a.t<b.t?-1:a.t>b.t?1:0});return o.length?o:null}
+var medPend=false;
+try{var ml=cleanMed(JSON.parse(localStorage.getItem('mapa-med')||'null'));if(ml)MED=ml}catch(e){}
+function saveMedLocal(){try{localStorage.setItem('mapa-med',JSON.stringify(MED))}catch(e){}}
+function medFromDB(x){if(medPend)return;var m=cleanMed(x);if(m&&JSON.stringify(m)!==JSON.stringify(MED)){MED=m;saveMedLocal();$('#hero').innerHTML=heroHTML()}}
+var medDraft=null;
+function medEditHTML(msg){var h='<h3 id="dt">Editar medicação</h3><p class="sb">Um medicamento por linha, com a quantidade. A mudança fica para toda a família.</p>';
+ medDraft.forEach(function(d,k){h+='<section class="md me" data-k="'+k+'"><label>Nome da toma<input class="mn" maxlength="24" value="'+esc(d.n)+'"></label><label>Hora<input class="mt" type="time" value="'+esc(d.t)+'"></label><label>Medicamentos (um por linha)<textarea class="mi" rows="'+Math.max(3,d.i.length+1)+'">'+esc(d.i.join('\n'))+'</textarea></label><button class="btn alt" data-mdel="'+k+'">Tirar esta toma</button></section>'});
+ return h+'<button class="btn alt" style="width:100%;margin-top:12px" id="madd">Acrescentar toma</button><p id="mmsg" role="alert">'+(msg||'')+'</p><div class="acts"><button class="btn alt" id="mcancel">Cancelar</button><button class="btn" id="msave">Guardar</button></div>'}
+function medRead(){var q=document.querySelectorAll('#dbody .me');medDraft=[].map.call(q,function(e){return{n:e.querySelector('.mn').value,t:e.querySelector('.mt').value,i:e.querySelector('.mi').value.split('\n')}})}
+function medEdit(msg){if($('#dlg').hidden)showDlg(medEditHTML(msg));else $('#dbody').innerHTML=medEditHTML(msg)}
+$('#b-medit').onclick=function(){medDraft=JSON.parse(JSON.stringify(MED));medEdit('')};
+$('#dbody').addEventListener('click',function(e){var t=e.target;
+ if(t.id==='madd'){medRead();medDraft.push({n:'',t:'12:00',i:['']});medEdit('');var l=document.querySelectorAll('#dbody .me .mn');if(l.length)l[l.length-1].focus();return}
+ if(t.dataset&&t.dataset.mdel!==undefined){medRead();medDraft.splice(+t.dataset.mdel,1);medEdit('');return}
+ if(t.id==='mcancel'){hideDlg();return}
+ if(t.id==='msave'){medRead();var m=cleanMed(medDraft.map(function(d){return{n:d.n,t:d.t,i:d.i}}));
+  if(!m||m.length!==medDraft.length){medEdit('Cada toma precisa de nome, hora e pelo menos um medicamento.');return}
+  MED=m;saveMedLocal();medPend=true;$('#hero').innerHTML=heroHTML();hideDlg();toast('Medicação guardada para todos.',false);
+  fetch(BASE+'/med.json',{method:'PUT',body:JSON.stringify(m)}).then(function(r){if(!r.ok)throw 0;medPend=false;syncMsg(false)}).catch(function(){medPend=false;syncMsg(true);toast('Sem internet: a medicação só ficou neste telemóvel.',false)})}});
 function medNow(){var n=new Date(),m=n.getHours()*60+n.getMinutes(),k=-1,i;for(i=0;i<MED.length;i++){var x=MED[i].t.split(':'),tm=+x[0]*60+ +x[1];if(tm>=m-90){k=i;break}}
  var tomorrow=k<0;if(tomorrow)k=0;var x2=MED[k].t.split(':'),d=+x2[0]*60+ +x2[1]-m;return{k:k,tomorrow:tomorrow,now:!tomorrow&&d<=20,m:m}}
-function medBtn(){var c=medNow(),d=MED[c.k];return '<button class="medb" id="b-med" aria-label="Ver medicação. '+(c.tomorrow?'Próxima toma amanhã':c.now?'Agora':'Próxima toma')+': '+d.n+' às '+d.t+'"><span class="mi" aria-hidden="true">💊</span><span><b>Ver medicação</b><span>'+(c.now?'Agora: ':'Próxima: ')+d.n+' · '+d.t+(c.tomorrow?' (amanhã)':'')+'</span></span><span class="ar" aria-hidden="true">›</span></button>'}
+function medBtn(){var c=medNow(),d=MED[c.k];return '<button class="medb" id="b-med" aria-label="Ver medicação. '+(c.tomorrow?'Próxima toma amanhã':c.now?'Agora':'Próxima toma')+': '+esc(d.n)+' às '+d.t+'"><span class="mi" aria-hidden="true">💊</span><span><b>Ver medicação</b><span>'+(c.now?'Agora: ':'Próxima: ')+esc(d.n)+' · '+d.t+(c.tomorrow?' (amanhã)':'')+'</span></span><span class="ar" aria-hidden="true">›</span></button>'}
 function medDlg(){var c=medNow(),h='<h3 id="dt">Medicação</h3><p class="sb" style="margin:0 0 4px">Avó Bina · toma de cada hora do dia</p>';
  MED.forEach(function(d,k){var on=k===c.k,past=!c.tomorrow&&k<c.k||false;
-  h+='<section class="md'+(on?' on':'')+'"'+(on?' aria-current="true"':'')+'><h4><span>'+(on?'<span class="tg">'+(c.now?'AGORA':c.tomorrow?'AMANHÃ':'PRÓXIMA')+'</span><br>':'')+d.n+'</span><span>'+d.t+'</span></h4><ul>'+d.i.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></section>'});
- showDlg(h+'<p class="mnote">Lista conforme a folha da mãe. Não tem doses em mg. Qualquer mudança só com indicação do médico.</p><div class="acts"><button class="btn" id="hclose">Fechar</button></div>');var e=document.querySelector('#dbody .md.on');if(e)e.scrollIntoView({block:'center'})}
+  h+='<section class="md'+(on?' on':'')+'"'+(on?' aria-current="true"':'')+'><h4><span>'+(on?'<span class="tg">'+(c.now?'AGORA':c.tomorrow?'AMANHÃ':'PRÓXIMA')+'</span><br>':'')+esc(d.n)+'</span><span>'+d.t+'</span></h4><ul>'+d.i.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></section>'});
+ showDlg(h+'<p class="mnote">Qualquer mudança só com indicação do médico.</p><div class="acts"><button class="btn" id="hclose">Fechar</button></div>');var e=document.querySelector('#dbody .md.on');if(e)e.scrollIntoView({block:'center'})}
 function heroHTML(){if(!hasCache&&ls!==1)return ls===0?'<p class="eb">A carregar o mapa…</p>':'<p class="eb">Não consegui carregar o mapa. Verifica a internet.</p><div class="acts" style="position:static;padding:0"><button class="btn" id="retry">Tentar outra vez</button></div>';
  var a=days[key(t0)],eb=today<A?'Ainda não começou. Primeiro dia:':today>Z?'Acabou. Último dia:':'Hoje',nx=t0+MS,h='<p class="eb">'+eb+'</p><h2 class="ht">'+DOWL[wd(t0)]+', '+dn(t0)+' de '+MONL[mn(t0)]+'</h2>'+rows2(a)+medBtn();
  if(nx<=Z){var b=days[key(nx)];h+='<p class="tm"><b>'+(today===t0?'Amanhã':'Dia seguinte')+', '+f1(nx)+':</b> de dia '+esc(nm(b.d))+', à noite '+esc(nm(b.n))+'.</p>'}
@@ -463,7 +492,7 @@ function okPed(id,p,nms,nd){if(!/^[0-9a-z]{4,12}$/.test(id)||!p||typeof p!=='obj
  if(typeof p.a!=='string'||typeof p.b!=='string'||!re.test(p.a)||!re.test(p.b)||!nd[p.a]||!nd[p.b]||(p.af!=='d'&&p.af!=='n')||(p.bf!=='d'&&p.bf!=='n')||nms.indexOf(p.x)<0||nms.indexOf(p.y)<0||p.x===p.y)return null;
  return {a:p.a,af:p.af,b:p.b,bf:p.bf,x:p.x,y:p.y,st:p.st==='no'?'no':''}}
 function pull(force){refreshDay();if(!$('#dlg').hidden||document.hidden)return;var nw=Date.now();if(!force&&nw-lastPull<2000)return;lastPull=nw;var my=wr;
- var g=function(p){return fetch(BASE+p,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()})};
+ var g=function(p){return fetch(BASE+p,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()})};g('/med.json').then(medFromDB).catch(function(){});
  Promise.all([g('/over.json'),g('/pedidos.json'),g('/nomes.json'),g('/historico.json?orderBy=%22%24key%22&limitToLast=40')]).then(function(res){
   if(ls===1&&(wr!==my||pendingW>0||!$('#dlg').hidden)){syncMsg(false);return}
   try{var nm0=res[2],first=ls!==1,
